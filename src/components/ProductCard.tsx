@@ -1,14 +1,24 @@
+
+'use client';
+
 import Image from 'next/image';
 import type { Product } from '@/lib/mockData';
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { ShoppingCart } from 'lucide-react';
+import { useCart } from '@/context/CartContext';
 
 interface ProductCardProps {
   product: Product;
 }
 
 export default function ProductCard({ product }: ProductCardProps) {
+  const { addItemToCart } = useCart();
+
+  const handleAddToCart = () => {
+    addItemToCart(product, 1);
+  };
+
   return (
     <Card className="overflow-hidden transition-all duration-300 ease-in-out hover:shadow-xl hover:scale-105 flex flex-col h-full">
       <CardHeader className="p-0">
@@ -32,7 +42,7 @@ export default function ProductCard({ product }: ProductCardProps) {
       </CardContent>
       <CardFooter className="p-4 flex justify-between items-center border-t">
         <p className="text-xl font-bold text-primary">${product.price.toFixed(2)}</p>
-        <Button size="sm" variant="outline" className="bg-accent text-accent-foreground hover:bg-accent/90">
+        <Button size="sm" variant="outline" className="bg-accent text-accent-foreground hover:bg-accent/90" onClick={handleAddToCart}>
           <ShoppingCart className="mr-2 h-4 w-4" /> Add to Cart
         </Button>
       </CardFooter>

@@ -1,13 +1,16 @@
+
 'use client';
 
 import Link from 'next/link';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Menu, X, ShoppingCart } from 'lucide-react';
 import Logo from './Logo';
 import { Button } from '@/components/ui/button';
 import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet';
 import { usePathname } from 'next/navigation';
 import { cn } from '@/lib/utils';
+import { useCart } from '@/context/CartContext';
+import { Badge } from '@/components/ui/badge';
 
 const navLinks = [
   { href: '/', label: 'Home' },
@@ -19,6 +22,14 @@ const navLinks = [
 export default function Navbar() {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const pathname = usePathname();
+  const { getCartItemCount } = useCart();
+  const [cartItemCount, setCartItemCount] = useState(0);
+
+  useEffect(() => {
+    // Ensure cart count is updated on client after hydration
+    setCartItemCount(getCartItemCount());
+  }, [getCartItemCount, pathname]); // Re-check on navigation or cart changes reflected by provider updates
+
 
   const NavLinkItem = ({ href, label }: { href: string; label: string }) => (
     <Link
@@ -42,13 +53,27 @@ export default function Navbar() {
             {navLinks.map((link) => (
               <NavLinkItem key={link.href} href={link.href} label={link.label} />
             ))}
-            <Button variant="ghost" size="icon" aria-label="Cart">
-              <ShoppingCart className="h-5 w-5" />
+            <Button asChild variant="ghost" size="icon" aria-label="Cart" className="relative">
+              <Link href="/cart">
+                <ShoppingCart className="h-5 w-5" />
+                {cartItemCount > 0 && (
+                  <Badge variant="destructive" className="absolute -top-2 -right-2 h-5 w-5 p-0 flex items-center justify-center text-xs rounded-full">
+                    {cartItemCount}
+                  </Badge>
+                )}
+              </Link>
             </Button>
           </div>
           <div className="md:hidden flex items-center">
-             <Button variant="ghost" size="icon" className="mr-2" aria-label="Cart">
-              <ShoppingCart className="h-5 w-5" />
+             <Button asChild variant="ghost" size="icon" className="mr-2 relative" aria-label="Cart">
+              <Link href="/cart">
+                <ShoppingCart className="h-5 w-5" />
+                 {cartItemCount > 0 && (
+                  <Badge variant="destructive" className="absolute -top-2 -right-2 h-5 w-5 p-0 flex items-center justify-center text-xs rounded-full">
+                    {cartItemCount}
+                  </Badge>
+                )}
+              </Link>
             </Button>
             <Sheet open={isMobileMenuOpen} onOpenChange={setIsMobileMenuOpen}>
               <SheetTrigger asChild>
