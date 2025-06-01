@@ -3,7 +3,7 @@
 
 import Link from 'next/link';
 import { useState, useEffect } from 'react';
-import { Menu, X, ShoppingCart } from 'lucide-react';
+import { Menu, X, ShoppingCart, LogOut, UserCircle, Loader2 } from 'lucide-react';
 import Logo from './Logo';
 import { Button } from '@/components/ui/button';
 import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet';
@@ -11,6 +11,16 @@ import { usePathname } from 'next/navigation';
 import { cn } from '@/lib/utils';
 import { useCart } from '@/context/CartContext';
 import { Badge } from '@/components/ui/badge';
+import { useAuth } from '@/context/AuthContext';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu"
+
 
 const navLinks = [
   { href: '/', label: 'Home' },
@@ -24,52 +34,135 @@ export default function Navbar() {
   const pathname = usePathname();
   const { getCartItemCount } = useCart();
   const [cartItemCount, setCartItemCount] = useState(0);
+  const { currentUser, loading: authLoading, logout } = useAuth();
 
   useEffect(() => {
-    // Ensure cart count is updated on client after hydration
     setCartItemCount(getCartItemCount());
-  }, [getCartItemCount, pathname]); // Re-check on navigation or cart changes reflected by provider updates
+  }, [getCartItemCount, pathname]);
 
 
-  const NavLinkItem = ({ href, label }: { href: string; label: string }) => (
+  const NavLinkItem = ({ href, label, onClick }: { href: string; label: string; onClick?: () => void }) => (
     <Link
       href={href}
       className={cn(
         "text-foreground hover:text-primary transition-colors px-3 py-2 rounded-md text-sm font-medium",
         pathname === href ? "bg-accent/20 text-primary font-semibold" : ""
       )}
-      onClick={() => setIsMobileMenuOpen(false)}
+      onClick={() => {
+        setIsMobileMenuOpen(false);
+        onClick?.();
+      }}
     >
       {label}
     </Link>
   );
   
+  const AuthLinks = () => {
+    if (authLoading) {
+      return <Loader2 className="h-5 w-5 animate-spin text-primary" />;
+    }
+    if (currentUser) {
+      return (
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button variant="ghost" size="icon" className="rounded-full">
+              <UserCircle className="h-6 w-6 text-primary" />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end" className="w-56">
+            <DropdownMenuLabel className="font-normal">
+              <div className="flex flex-col space-y-1">
+                <p className="text-sm font-medium leading-none text-primary">My Account</p>
+                <p className="text-xs leading-none text-muted-foreground truncate">
+                  {currentUser.email}
+                </p>
+              </div>
+            </DropdownMenuLabel>
+            <DropdownMenuSeparator />
+            {/* Add more items like 'Order History', 'Profile' if needed */}
+            {/* <DropdownMenuItem asChild>
+              <Link href="/profile">Profile</Link>
+            </DropdownMenuItem> */}
+            <DropdownMenuItem onClick={logout} className="cursor-pointer text-destructive focus:bg-destructive/10 focus:text-destructive">
+              <LogOut className="mr-2 h-4 w-4" />
+              <span>Log out</span>
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      );
+    }
+    return (
+      <>
+        <Button variant="ghost" asChild size="sm">
+          <Link href="/login">Log In</Link>
+        </Button>
+        <Button asChild size="sm" className="bg-accent text-accent-foreground hover:bg-accent/90">
+          <Link href="/signup">Sign Up</Link>
+        </Button>
+      </>
+    );
+  };
+  
+  const MobileAuthLinks = () => {
+    if (authLoading) {
+       return <div className="px-3 py-2"><Loader2 className="h-5 w-5 animate-spin text-primary" /></div>;
+    }
+    if (currentUser) {
+      return (
+        <>
+          <div className="px-3 py-2 text-sm font-medium text-muted-foreground border-b mb-2">
+            {currentUser.email}
+          </div>
+          {/* <NavLinkItem href="/profile" label="Profile" /> */}
+          <button
+            onClick={async () => {
+              await logout();
+              setIsMobileMenuOpen(false);
+            }}
+            className="w-full text-left text-destructive hover:bg-destructive/10 transition-colors px-3 py-2 rounded-md text-sm font-medium"
+          >
+            Log Out
+          </button>
+        </>
+      );
+    }
+    return (
+      <>
+        <NavLinkItem href="/login" label="Log In" />
+        <NavLinkItem href="/signup" label="Sign Up" />
+      </>
+    );
+  }
+
   return (
     <nav className="sticky top-0 z-50 bg-background/80 backdrop-blur-md shadow-sm">
       <div className="container mx-auto px-4">
         <div className="flex items-center justify-between h-16">
           <Logo />
-          <div className="hidden md:flex items-center space-x-4">
+          <div className="hidden md:flex items-center space-x-1">
             {navLinks.map((link) => (
               <NavLinkItem key={link.href} href={link.href} label={link.label} />
             ))}
+          </div>
+          <div className="hidden md:flex items-center space-x-2">
             <Button asChild variant="ghost" size="icon" aria-label="Cart" className="relative">
               <Link href="/cart">
                 <ShoppingCart className="h-5 w-5" />
                 {cartItemCount > 0 && (
-                  <Badge variant="destructive" className="absolute -top-2 -right-2 h-5 w-5 p-0 flex items-center justify-center text-xs rounded-full">
+                  <Badge variant="destructive" className="absolute -top-1 -right-1 h-4 w-4 p-0 flex items-center justify-center text-xs rounded-full">
                     {cartItemCount}
                   </Badge>
                 )}
               </Link>
             </Button>
+            <AuthLinks />
           </div>
           <div className="md:hidden flex items-center">
-             <Button asChild variant="ghost" size="icon" className="mr-2 relative" aria-label="Cart">
+             <Button asChild variant="ghost" size="icon" className="mr-1 relative" aria-label="Cart">
               <Link href="/cart">
                 <ShoppingCart className="h-5 w-5" />
                  {cartItemCount > 0 && (
-                  <Badge variant="destructive" className="absolute -top-2 -right-2 h-5 w-5 p-0 flex items-center justify-center text-xs rounded-full">
+                  <Badge variant="destructive" className="absolute -top-1 -right-1 h-4 w-4 p-0 flex items-center justify-center text-xs rounded-full">
                     {cartItemCount}
                   </Badge>
                 )}
@@ -88,10 +181,13 @@ export default function Navbar() {
                      <X className="h-6 w-6" />
                    </Button>
                 </div>
-                <div className="flex flex-col space-y-3">
+                <div className="flex flex-col space-y-1">
                   {navLinks.map((link) => (
                      <NavLinkItem key={link.href} href={link.href} label={link.label} />
                   ))}
+                  <div className="pt-2 mt-2 border-t">
+                     <MobileAuthLinks />
+                  </div>
                 </div>
               </SheetContent>
             </Sheet>
