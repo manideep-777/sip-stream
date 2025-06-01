@@ -1,0 +1,41 @@
+import Image from 'next/image';
+import type { Product } from '@/lib/mockData';
+import { Card, CardContent, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { ShoppingCart } from 'lucide-react';
+
+interface ProductCardProps {
+  product: Product;
+}
+
+export default function ProductCard({ product }: ProductCardProps) {
+  return (
+    <Card className="overflow-hidden transition-all duration-300 ease-in-out hover:shadow-xl hover:scale-105 flex flex-col h-full">
+      <CardHeader className="p-0">
+        <div className="aspect-square relative w-full">
+          <Image
+            src={product.imageUrl}
+            alt={product.name}
+            fill
+            sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
+            className="object-cover"
+            data-ai-hint={product.imageHint}
+          />
+        </div>
+      </CardHeader>
+      <CardContent className="p-4 flex-grow">
+        <CardTitle className="text-lg font-headline mb-1 group-hover:text-accent transition-colors">{product.name}</CardTitle>
+        <p className="text-sm text-muted-foreground capitalize mb-2">
+          {product.roastLevel} Roast - {product.type}
+        </p>
+        <p className="text-sm text-foreground line-clamp-3">{product.description}</p>
+      </CardContent>
+      <CardFooter className="p-4 flex justify-between items-center border-t">
+        <p className="text-xl font-bold text-primary">${product.price.toFixed(2)}</p>
+        <Button size="sm" variant="outline" className="bg-accent text-accent-foreground hover:bg-accent/90">
+          <ShoppingCart className="mr-2 h-4 w-4" /> Add to Cart
+        </Button>
+      </CardFooter>
+    </Card>
+  );
+}

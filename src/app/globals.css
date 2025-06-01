@@ -6,34 +6,38 @@ body {
   font-family: Arial, Helvetica, sans-serif;
 }
 
+html {
+  scroll-behavior: smooth;
+}
+
 @layer base {
   :root {
-    --background: 0 0% 100%;
-    --foreground: 0 0% 3.9%;
-    --card: 0 0% 100%;
-    --card-foreground: 0 0% 3.9%;
-    --popover: 0 0% 100%;
-    --popover-foreground: 0 0% 3.9%;
-    --primary: 0 0% 9%;
-    --primary-foreground: 0 0% 98%;
-    --secondary: 0 0% 96.1%;
-    --secondary-foreground: 0 0% 9%;
-    --muted: 0 0% 96.1%;
-    --muted-foreground: 0 0% 45.1%;
-    --accent: 0 0% 96.1%;
-    --accent-foreground: 0 0% 9%;
+    --background: 39 52% 93%; /* Latte Cream */
+    --foreground: 7 32% 23%; /* Espresso */
+    --card: 39 50% 90%; /* Slightly darker Latte Cream */
+    --card-foreground: 7 32% 23%; /* Espresso */
+    --popover: 39 50% 90%; /* Slightly darker Latte Cream */
+    --popover-foreground: 7 32% 23%; /* Espresso */
+    --primary: 7 32% 23%; /* Espresso */
+    --primary-foreground: 39 52% 93%; /* Latte Cream */
+    --secondary: 39 40% 88%; /* Darker cream for secondary elements */
+    --secondary-foreground: 7 32% 23%; /* Espresso */
+    --muted: 39 35% 85%; /* Even darker cream for muted elements */
+    --muted-foreground: 7 35% 40%; /* Slightly lighter Espresso for muted text */
+    --accent: 103 26% 70%; /* Matcha Green */
+    --accent-foreground: 7 32% 23%; /* Espresso */
     --destructive: 0 84.2% 60.2%;
     --destructive-foreground: 0 0% 98%;
-    --border: 0 0% 89.8%;
-    --input: 0 0% 89.8%;
-    --ring: 0 0% 3.9%;
+    --border: 39 30% 80%; /* Muted cream for borders */
+    --input: 39 45% 87%; /* Lighter muted cream for input background */
+    --ring: 103 26% 70%; /* Matcha Green for focus rings */
     --chart-1: 12 76% 61%;
     --chart-2: 173 58% 39%;
     --chart-3: 197 37% 24%;
     --chart-4: 43 74% 66%;
     --chart-5: 27 87% 67%;
     --radius: 0.5rem;
-    --sidebar-background: 0 0% 98%;
+    --sidebar-background: 0 0% 98%; /* Default, can be adjusted if sidebar is used differently */
     --sidebar-foreground: 240 5.3% 26.1%;
     --sidebar-primary: 240 5.9% 10%;
     --sidebar-primary-foreground: 0 0% 98%;
@@ -43,25 +47,25 @@ body {
     --sidebar-ring: 217.2 91.2% 59.8%;
   }
   .dark {
-    --background: 0 0% 3.9%;
-    --foreground: 0 0% 98%;
-    --card: 0 0% 3.9%;
-    --card-foreground: 0 0% 98%;
-    --popover: 0 0% 3.9%;
-    --popover-foreground: 0 0% 98%;
-    --primary: 0 0% 98%;
-    --primary-foreground: 0 0% 9%;
-    --secondary: 0 0% 14.9%;
-    --secondary-foreground: 0 0% 98%;
-    --muted: 0 0% 14.9%;
-    --muted-foreground: 0 0% 63.9%;
-    --accent: 0 0% 14.9%;
-    --accent-foreground: 0 0% 98%;
+    --background: 7 20% 15%; /* Dark Espresso */
+    --foreground: 39 40% 85%; /* Light Latte Cream */
+    --card: 7 20% 20%; /* Darker Espresso */
+    --card-foreground: 39 40% 85%; /* Light Latte Cream */
+    --popover: 7 20% 20%; /* Darker Espresso */
+    --popover-foreground: 39 40% 85%; /* Light Latte Cream */
+    --primary: 103 30% 65%; /* Desaturated Matcha Green */
+    --primary-foreground: 7 20% 10%; /* Very Dark Espresso */
+    --secondary: 7 20% 25%; /* Slightly lighter Dark Espresso */
+    --secondary-foreground: 39 40% 85%; /* Light Latte Cream */
+    --muted: 7 20% 30%; /* Muted Dark Espresso */
+    --muted-foreground: 39 30% 70%; /* Muted Light Latte Cream */
+    --accent: 103 35% 70%; /* Matcha Green */
+    --accent-foreground: 7 20% 10%; /* Very Dark Espresso */
     --destructive: 0 62.8% 30.6%;
     --destructive-foreground: 0 0% 98%;
-    --border: 0 0% 14.9%;
-    --input: 0 0% 14.9%;
-    --ring: 0 0% 83.1%;
+    --border: 7 20% 25%; /* Slightly lighter Dark Espresso for borders */
+    --input: 7 20% 30%; /* Muted Dark Espresso for input background */
+    --ring: 103 35% 70%; /* Matcha Green for focus rings */
     --chart-1: 220 70% 50%;
     --chart-2: 160 60% 45%;
     --chart-3: 30 80% 55%;
