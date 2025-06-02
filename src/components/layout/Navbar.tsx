@@ -3,7 +3,7 @@
 
 import Link from 'next/link';
 import { useState, useEffect } from 'react';
-import { Menu, X, ShoppingCart, LogOut, UserCircle, Loader2 } from 'lucide-react';
+import { Menu, X, ShoppingCart, LogOut, UserCircle, Loader2, User, ListOrdered } from 'lucide-react';
 import Logo from './Logo';
 import { Button } from '@/components/ui/button';
 import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet';
@@ -79,10 +79,19 @@ export default function Navbar() {
               </div>
             </DropdownMenuLabel>
             <DropdownMenuSeparator />
-            {/* Add more items like 'Order History', 'Profile' if needed */}
-            {/* <DropdownMenuItem asChild>
-              <Link href="/profile">Profile</Link>
-            </DropdownMenuItem> */}
+            <DropdownMenuItem asChild className="cursor-pointer">
+              <Link href="/profile">
+                <User className="mr-2 h-4 w-4" />
+                <span>Profile</span>
+              </Link>
+            </DropdownMenuItem>
+            <DropdownMenuItem asChild className="cursor-pointer">
+              <Link href="/orders">
+                <ListOrdered className="mr-2 h-4 w-4" />
+                <span>My Orders</span>
+              </Link>
+            </DropdownMenuItem>
+            <DropdownMenuSeparator />
             <DropdownMenuItem onClick={logout} className="cursor-pointer text-destructive focus:bg-destructive/10 focus:text-destructive">
               <LogOut className="mr-2 h-4 w-4" />
               <span>Log out</span>
@@ -113,7 +122,8 @@ export default function Navbar() {
           <div className="px-3 py-2 text-sm font-medium text-muted-foreground border-b mb-2">
             {currentUser.email}
           </div>
-          {/* <NavLinkItem href="/profile" label="Profile" /> */}
+          <NavLinkItem href="/profile" label="Profile" />
+          <NavLinkItem href="/orders" label="My Orders" />
           <button
             onClick={async () => {
               await logout();
