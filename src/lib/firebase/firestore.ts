@@ -30,7 +30,7 @@ export const saveOrder = async (db: Firestore, orderDataToSave: OrderToSave): Pr
   try {
     const docRef = await addDoc(collection(db, 'orders'), {
       ...orderDataToSave,
-      createdAt: serverTimestamp(),
+      createdAt: serverTimestamp() as FieldValue, // Ensure FieldValue for serverTimestamp
     });
     return docRef.id;
   } catch (error: any) {
@@ -86,3 +86,26 @@ export const getRecentOrdersByUser = async (db: Firestore, userId: string, limit
     throw error; // Re-throw to be handled by the caller
   }
 };
+
+// Function to fetch all orders for a user
+export const getAllOrdersByUser = async (db: Firestore, userId: string): Promise<StoredOrderWithId[]> => {
+  try {
+    const ordersRef = collection(db, 'orders');
+    const q = query(
+      ordersRef,
+      where('userId', '==', userId),
+      orderBy('createdAt', 'desc')
+    );
+
+    const querySnapshot = await getDocs(q);
+    const orders: StoredOrderWithId[] = [];
+    querySnapshot.forEach((doc) => {
+      orders.push({ id: doc.id, ...doc.data() as StoredOrderData });
+    });
+    return orders;
+  } catch (error) {
+    console.error('Error fetching all orders for user:', error);
+    throw error; // Re-throw to be handled by the caller
+  }
+};
+
