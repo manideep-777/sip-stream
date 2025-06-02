@@ -76,14 +76,18 @@ export default function ProfilePage() {
   };
 
   const handleSaveProfile = async (data: EditProfileFormData) => {
-    if (!currentUser) {
-      toast({ title: "Error", description: "You must be logged in to save your profile.", variant: "destructive" });
+    if (!currentUser || !currentUser.email) {
+      toast({ title: "Error", description: "You must be logged in and have an email to save your profile.", variant: "destructive" });
       return;
     }
     setIsSavingProfile(true);
     try {
-      await saveUserProfile(db, currentUser.uid, data);
-      setUserProfile(prev => ({ ...prev, ...data })); // Optimistically update UI or re-fetch
+      const profileDataToSave: UserProfile = {
+        ...data, // phone number and address from form
+        email: currentUser.email, // always include the current user's email
+      };
+      await saveUserProfile(db, currentUser.uid, profileDataToSave);
+      setUserProfile(prev => ({ ...prev, ...profileDataToSave })); 
       toast({ title: "Profile Updated", description: "Your profile information has been saved." });
       setIsEditDialogOpen(false);
     } catch (error: any) {

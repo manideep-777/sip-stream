@@ -29,6 +29,7 @@ export interface OrderToSave extends Omit<StoredOrderData, 'createdAt' | 'items'
 
 
 export interface UserProfile {
+  email?: string; // Added email field
   phoneNumber?: string;
   address?: string; // A simple string for address for now
   // You can add other fields like displayName, photoURL if needed
@@ -147,9 +148,10 @@ export const getAllOrdersByUser = async (db: Firestore, userId: string): Promise
 };
 
 // Function to save or update a user's profile
-export const saveUserProfile = async (db: Firestore, userId: string, profileData: UserProfile): Promise<void> => {
+export const saveUserProfile = async (db: Firestore, userId: string, profileData: Partial<UserProfile>): Promise<void> => {
   try {
     const userProfileRef = doc(db, 'users', userId);
+    // Using Partial<UserProfile> as profileData might not contain all fields every time.
     await setDoc(userProfileRef, profileData, { merge: true });
   } catch (error: any) {
     console.error('Error saving user profile to Firestore: ', error);
@@ -173,10 +175,10 @@ export const getUserProfile = async (db: Firestore, userId: string): Promise<Use
     
     // Construct a user-friendly error message and re-throw
     let message = "Failed to load profile information.";
-    if (error.code === 'permission-denied') {
-      message = `Permission denied fetching user profile. Ensure Firestore rules allow reads for the current user on the 'users/${userId}' document. (Code: ${error.code})`;
-    } else if (error.message) {
-      message = `Failed to load profile information: ${error.message} (Code: ${error.code || 'N/A'})`;
+    if ((error as any).code === 'permission-denied') {
+      message = `Permission denied fetching user profile. Ensure Firestore rules allow reads for the current user on the 'users/${userId}' document. (Code: ${(error as any).code})`;
+    } else if ((error as any).message) {
+      message = `Failed to load profile information: ${(error as any).message} (Code: ${(error as any).code || 'N/A'})`;
     }
     // Re-throw the error so the calling component (ProfilePage) can catch it and update the UI.
     throw new Error(message);
