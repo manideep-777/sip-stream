@@ -12,8 +12,11 @@ import { Card, CardContent, CardHeader, CardTitle, CardFooter } from '@/componen
 import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
-import { Loader2, AlertCircle, ArrowLeft, ShoppingBag } from 'lucide-react';
+import { Loader2, AlertCircle, ArrowLeft, ShoppingBag, RotateCcw } from 'lucide-react';
 import { format } from 'date-fns';
+import { useCart } from '@/context/CartContext';
+import type { Product } from '@/lib/mockData';
+import { useToast } from '@/hooks/use-toast';
 
 type FetchedOrder = StoredOrderData & { id: string };
 
@@ -21,10 +24,13 @@ export default function OrderConfirmationPage() {
   const params = useParams();
   const orderId = params.orderId as string;
   const router = useRouter();
+  const { clearCart, addItemToCart } = useCart();
+  const { toast } = useToast();
 
   const [order, setOrder] = useState<FetchedOrder | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [isReordering, setIsReordering] = useState(false);
 
   useEffect(() => {
     if (orderId) {
@@ -51,6 +57,48 @@ export default function OrderConfirmationPage() {
       setLoading(false);
     }
   }, [orderId]);
+
+  const handlePlaceSameOrder = async () => {
+    if (!order) return;
+
+    setIsReordering(true);
+    clearCart();
+
+    try {
+      for (const item of order.items) {
+        // Construct a Product-like object for adding to cart
+        // This ensures CartItem type contract is met
+        const productToAdd: Product = {
+          id: item.id,
+          name: item.name,
+          price: item.price,
+          imageUrl: item.imageUrl || 'https://placehold.co/400x400.png', // Fallback
+          imageHint: item.imageHint || 'coffee product', // Fallback
+          // Provide defaults for Product-specific fields not in OrderItem
+          type: 'beans' as const, // Example: default type
+          roastLevel: 'medium' as const, // Example: default roast
+          description: `Re-ordered: ${item.name}`, // Basic description
+          popularity: 0, // Default popularity
+        };
+        addItemToCart(productToAdd, item.quantity);
+      }
+      toast({
+        title: "Order Copied to Cart",
+        description: "Items from this order have been added to your current cart.",
+      });
+      router.push('/cart');
+    } catch (e) {
+      console.error("Error during reorder:", e);
+      toast({
+        title: "Reorder Failed",
+        description: "Could not add items to cart. Please try again.",
+        variant: "destructive",
+      });
+    } finally {
+      setIsReordering(false);
+    }
+  };
+
 
   if (loading) {
     return (
@@ -144,6 +192,19 @@ export default function OrderConfirmationPage() {
           </div>
         </CardContent>
         <CardFooter className="flex flex-col sm:flex-row justify-center sm:justify-end gap-3">
+           <Button
+            size="lg"
+            className="w-full sm:w-auto bg-primary text-primary-foreground hover:bg-primary/90"
+            onClick={handlePlaceSameOrder}
+            disabled={isReordering || !order}
+          >
+            {isReordering ? (
+              <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+            ) : (
+              <RotateCcw className="mr-2 h-5 w-5" />
+            )}
+            Place Same Order
+          </Button>
            <Button asChild size="lg" className="w-full sm:w-auto bg-accent text-accent-foreground hover:bg-accent/90">
              <Link href="/products">
                 <ShoppingBag className="mr-2 h-5 w-5" /> Continue Shopping
@@ -159,3 +220,4 @@ export default function OrderConfirmationPage() {
     </div>
   );
 }
+
