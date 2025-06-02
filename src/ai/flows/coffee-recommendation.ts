@@ -39,6 +39,7 @@ export async function recommendCoffee(input: CoffeeRecommendationInput): Promise
 
 const coffeeRecommendationPrompt = ai.definePrompt({
   name: 'coffeeRecommendationPrompt',
+  model: 'googleai/gemini-2.0-flash', // Explicitly set the model for this prompt
   input: {schema: CoffeeRecommendationInputSchema},
   output: {schema: CoffeeRecommendationOutputSchema},
   prompt: `You are a coffee expert recommending coffees based on user taste preferences.
