@@ -6,7 +6,7 @@ import { useState, useEffect } from 'react';
 import { Menu, X, ShoppingCart, LogOut, UserCircle, Loader2, User, ListOrdered } from 'lucide-react';
 import Logo from './Logo';
 import { Button } from '@/components/ui/button';
-import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet';
+import { Sheet, SheetContent, SheetTrigger, SheetTitle } from '@/components/ui/sheet';
 import { usePathname } from 'next/navigation';
 import { cn } from '@/lib/utils';
 import { useCart } from '@/context/CartContext';
@@ -185,6 +185,7 @@ export default function Navbar() {
                 </Button>
               </SheetTrigger>
               <SheetContent side="right" className="w-[250px] bg-background p-4">
+                <SheetTitle className="sr-only">Navigation Menu</SheetTitle>
                 <div className="flex justify-between items-center mb-6">
                   <Logo />
                    <Button variant="ghost" size="icon" onClick={() => setIsMobileMenuOpen(false)} aria-label="Close menu">
