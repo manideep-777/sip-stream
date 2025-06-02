@@ -210,14 +210,8 @@ export default function OrderConfirmationPage() {
                 <ShoppingBag className="mr-2 h-5 w-5" /> Continue Shopping
              </Link>
            </Button>
-           <Button asChild size="lg" variant="outline" className="w-full sm:w-auto" onClick={() => router.push('/')}>
-             <Link href="/">
-                <ArrowLeft className="mr-2 h-4 w-4" /> Back to Home
-             </Link>
-           </Button>
         </CardFooter>
       </Card>
     </div>
   );
 }
-
