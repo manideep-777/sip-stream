@@ -23,7 +23,10 @@ export type StoredOrderWithId = StoredOrderData & { id: string };
 
 
 // Interface for data to be saved (createdAt will be handled by serverTimestamp)
-export interface OrderToSave extends Omit<StoredOrderData, 'createdAt'> {}
+export interface OrderToSave extends Omit<StoredOrderData, 'createdAt' | 'items'> {
+  items: Array<Omit<OrderItem, 'imageHint'> & { imageHint?: string }>; // Ensure imageHint is optional here too for consistency
+}
+
 
 export interface UserProfile {
   phoneNumber?: string;
@@ -59,14 +62,24 @@ export const getOrderById = async (db: Firestore, orderId: string): Promise<Stor
     const orderSnap = await getDoc(orderRef);
 
     if (orderSnap.exists()) {
-      return { id: orderSnap.id, ...orderSnap.data() as StoredOrderData };
+      // Explicitly cast to ensure type safety, especially with Timestamp.
+      const data = orderSnap.data() as DocumentData;
+      return { 
+        id: orderSnap.id,
+        userId: data.userId,
+        userEmail: data.userEmail,
+        items: data.items as OrderItem[],
+        totalAmount: data.totalAmount,
+        status: data.status,
+        createdAt: data.createdAt as Timestamp, // Ensure createdAt is cast to Timestamp
+      } as StoredOrderWithId;
     } else {
       console.log('No such order!');
       return null;
     }
   } catch (error) {
     console.error('Error fetching order:', error);
-    throw error;
+    throw error; // Re-throw other errors
   }
 };
 
@@ -83,13 +96,22 @@ export const getRecentOrdersByUser = async (db: Firestore, userId: string, limit
 
     const querySnapshot = await getDocs(q);
     const orders: StoredOrderWithId[] = [];
-    querySnapshot.forEach((doc) => {
-      orders.push({ id: doc.id, ...doc.data() as StoredOrderData });
+    querySnapshot.forEach((docSnap) => {
+      const data = docSnap.data() as DocumentData;
+      orders.push({ 
+        id: docSnap.id,
+        userId: data.userId,
+        userEmail: data.userEmail,
+        items: data.items as OrderItem[],
+        totalAmount: data.totalAmount,
+        status: data.status,
+        createdAt: data.createdAt as Timestamp,
+       } as StoredOrderWithId);
     });
     return orders;
   } catch (error) {
     console.error('Error fetching recent orders for user:', error);
-    throw error;
+    throw error; // Re-throw
   }
 };
 
@@ -105,13 +127,22 @@ export const getAllOrdersByUser = async (db: Firestore, userId: string): Promise
 
     const querySnapshot = await getDocs(q);
     const orders: StoredOrderWithId[] = [];
-    querySnapshot.forEach((doc) => {
-      orders.push({ id: doc.id, ...doc.data() as StoredOrderData });
+    querySnapshot.forEach((docSnap) => {
+      const data = docSnap.data() as DocumentData;
+      orders.push({ 
+        id: docSnap.id,
+        userId: data.userId,
+        userEmail: data.userEmail,
+        items: data.items as OrderItem[],
+        totalAmount: data.totalAmount,
+        status: data.status,
+        createdAt: data.createdAt as Timestamp,
+       } as StoredOrderWithId);
     });
     return orders;
   } catch (error) {
     console.error('Error fetching all orders for user:', error);
-    throw error;
+    throw error; // Re-throw
   }
 };
 
@@ -134,15 +165,20 @@ export const getUserProfile = async (db: Firestore, userId: string): Promise<Use
     if (docSnap.exists()) {
       return docSnap.data() as UserProfile;
     }
-    return null; // No profile found means it might be a new user or profile not yet created
+    // If document does not exist, it's not an error in this context, just no profile yet.
+    return null; 
   } catch (error: any) {
-    console.error('Error fetching user profile from Firestore: ', error);
-    // Don't throw an error if profile is not found, just return null. Throw for other errors.
+    // Log the error for debugging purposes
+    console.error(`Error fetching user profile for ${userId} from Firestore: `, error);
+    
+    // Construct a user-friendly error message and re-throw
+    let message = "Failed to load profile information.";
     if (error.code === 'permission-denied') {
-        throw new Error(`Permission denied fetching user profile. Details: ${error.message} (Code: ${error.code})`);
+      message = `Permission denied fetching user profile. Ensure Firestore rules allow reads for the current user on the 'users/${userId}' document. (Code: ${error.code})`;
+    } else if (error.message) {
+      message = `Failed to load profile information: ${error.message} (Code: ${error.code || 'N/A'})`;
     }
-    // For other types of errors, you might still want to throw or log differently
-    console.error(`Unexpected error fetching profile: ${error.message} (Code: ${error.code})`);
-    return null; // Or re-throw based on how you want to handle unexpected errors
+    // Re-throw the error so the calling component (ProfilePage) can catch it and update the UI.
+    throw new Error(message);
   }
 };
