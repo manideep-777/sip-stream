@@ -7,13 +7,13 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import Image from 'next/image';
-import { Minus, Plus, ShoppingCart, Trash2, XCircle, Loader2 } from 'lucide-react';
+import { Minus, Plus, ShoppingCart, Trash2, XCircle, Loader2, CheckCircle, ShoppingBag, FileText } from 'lucide-react';
 import Link from 'next/link';
 import { useAuth } from '@/context/AuthContext';
 import { useToast } from '@/hooks/use-toast';
 import { useState } from 'react';
 import { db } from '@/lib/firebase/config';
-import { saveOrder, type OrderData } from '@/lib/firebase/firestore';
+import { saveOrder, type OrderToSave } from '@/lib/firebase/firestore';
 import { useRouter } from 'next/navigation';
 
 
@@ -30,6 +30,7 @@ export default function CartPage() {
   const { toast } = useToast();
   const router = useRouter();
   const [isProcessingCheckout, setIsProcessingCheckout] = useState(false);
+  const [confirmedOrderId, setConfirmedOrderId] = useState<string | null>(null);
 
   const handleQuantityChange = (productId: string, newQuantity: number) => {
     if (newQuantity >= 0) { 
@@ -65,11 +66,10 @@ export default function CartPage() {
       price: item.price,
       quantity: item.quantity,
       imageUrl: item.imageUrl,
+      imageHint: item.imageHint, // Added imageHint
     }));
 
-    // OrderData in firestore.ts expects createdAt to be FieldValue,
-    // but we omit it here as serverTimestamp handles it.
-    const orderDataPayload: Omit<OrderData, 'createdAt'> = {
+    const orderDataPayload: OrderToSave = {
       userId: currentUser.uid,
       userEmail: currentUser.email,
       items: orderItems,
@@ -78,17 +78,15 @@ export default function CartPage() {
     };
 
     try {
-      // No cast needed here now as saveOrder expects Omit<OrderData, 'createdAt'>
       const orderId = await saveOrder(db, orderDataPayload);
       toast({
         title: 'Order Placed Successfully!',
         description: `Your order ID is ${orderId}. Thank you for your purchase.`,
       });
       clearCart();
-      // router.push(`/order-confirmation/${orderId}`);
+      setConfirmedOrderId(orderId); 
     } catch (error: any) {
       console.error('Checkout error:', error);
-      // Display the more detailed error message from saveOrder
       toast({
         title: 'Checkout Failed',
         description: error.message || 'There was an issue placing your order. Please try again.',
@@ -98,6 +96,29 @@ export default function CartPage() {
       setIsProcessingCheckout(false);
     }
   };
+
+  if (confirmedOrderId) {
+    return (
+      <div className="flex flex-col items-center justify-center py-12 text-center">
+        <CheckCircle className="mx-auto h-16 w-16 text-green-500 mb-6" />
+        <SectionTitle>Order Placed Successfully!</SectionTitle>
+        <p className="text-muted-foreground mb-2">Thank you for your purchase.</p>
+        <p className="text-muted-foreground mb-8">Your Order ID is: <span className="font-semibold text-primary">{confirmedOrderId}</span></p>
+        <div className="flex flex-col sm:flex-row gap-4">
+          <Button asChild size="lg" className="bg-accent text-accent-foreground hover:bg-accent/90">
+            <Link href="/products">
+              <ShoppingBag className="mr-2 h-5 w-5" /> Browse More Products
+            </Link>
+          </Button>
+          <Button asChild size="lg" variant="outline">
+            <Link href={`/order-confirmation/${confirmedOrderId}`}>
+              <FileText className="mr-2 h-5 w-5" /> View Your Order
+            </Link>
+          </Button>
+        </div>
+      </div>
+    );
+  }
 
 
   if (getCartItemCount() === 0 && !isProcessingCheckout) {
