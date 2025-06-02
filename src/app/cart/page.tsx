@@ -44,7 +44,7 @@ export default function CartPage() {
         description: 'Please log in to proceed with your order.',
         variant: 'destructive',
       });
-      router.push('/login?redirect=/cart'); // Optionally redirect to login then back to cart
+      router.push('/login?redirect=/cart');
       return;
     }
 
@@ -64,31 +64,34 @@ export default function CartPage() {
       name: item.name,
       price: item.price,
       quantity: item.quantity,
-      imageUrl: item.imageUrl, // Storing imageUrl for potential order review pages
+      imageUrl: item.imageUrl,
     }));
 
-    const orderData: Omit<OrderData, 'createdAt'> = { // Omit createdAt as serverTimestamp handles it
+    // OrderData in firestore.ts expects createdAt to be FieldValue,
+    // but we omit it here as serverTimestamp handles it.
+    const orderDataPayload: Omit<OrderData, 'createdAt'> = {
       userId: currentUser.uid,
       userEmail: currentUser.email,
       items: orderItems,
       totalAmount: getCartTotal(),
-      status: 'completed', // As per request "billing was completed"
+      status: 'completed',
     };
 
     try {
-      const orderId = await saveOrder(db, orderData as OrderData); // Cast as OrderData because firestore.ts expects createdAt
+      // No cast needed here now as saveOrder expects Omit<OrderData, 'createdAt'>
+      const orderId = await saveOrder(db, orderDataPayload);
       toast({
         title: 'Order Placed Successfully!',
         description: `Your order ID is ${orderId}. Thank you for your purchase.`,
       });
       clearCart();
-      // Optionally redirect to an order confirmation page:
       // router.push(`/order-confirmation/${orderId}`);
-    } catch (error) {
+    } catch (error: any) {
       console.error('Checkout error:', error);
+      // Display the more detailed error message from saveOrder
       toast({
         title: 'Checkout Failed',
-        description: 'There was an issue placing your order. Please try again.',
+        description: error.message || 'There was an issue placing your order. Please try again.',
         variant: 'destructive',
       });
     } finally {
@@ -97,7 +100,7 @@ export default function CartPage() {
   };
 
 
-  if (getCartItemCount() === 0 && !isProcessingCheckout) { // Don't show empty cart if processing
+  if (getCartItemCount() === 0 && !isProcessingCheckout) {
     return (
       <div className="text-center py-12">
         <XCircle className="mx-auto h-16 w-16 text-muted-foreground mb-6" />
@@ -239,4 +242,3 @@ export default function CartPage() {
     </div>
   );
 }
-

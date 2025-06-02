@@ -1,13 +1,14 @@
 
-import { type Firestore, collection, addDoc, serverTimestamp } from 'firebase/firestore';
-import type { CartItem } from '@/context/CartContext';
+import { type Firestore, collection, addDoc, serverTimestamp, type FieldValue } from 'firebase/firestore';
 
+// Note: CartItem is not directly used here, but OrderItem is derived from a similar structure.
+// If OrderItem needs to be exactly CartItem, ensure types are aligned or import CartItem.
 interface OrderItem {
   id: string;
   name: string;
   price: number;
   quantity: number;
-  imageUrl?: string; // Optional, if you want to store it
+  imageUrl?: string;
 }
 
 export interface OrderData {
@@ -15,20 +16,28 @@ export interface OrderData {
   userEmail: string | null;
   items: OrderItem[];
   totalAmount: number;
-  status: 'completed' | 'pending' | 'failed'; // Add more statuses as needed
-  createdAt: any; // Will be Firestore ServerTimestamp
-  // You can add more fields like shippingAddress, billingAddress, etc. later
+  status: 'completed' | 'pending' | 'failed';
+  createdAt: FieldValue; // Firestore ServerTimestamp will be of this type
 }
 
-export const saveOrder = async (db: Firestore, orderData: OrderData): Promise<string> => {
+// Changed input type from OrderData to Omit<OrderData, 'createdAt'>
+export const saveOrder = async (db: Firestore, orderDataInput: Omit<OrderData, 'createdAt'>): Promise<string> => {
   try {
     const docRef = await addDoc(collection(db, 'orders'), {
-      ...orderData,
+      ...orderDataInput,
       createdAt: serverTimestamp(), // Use Firestore server timestamp
     });
     return docRef.id; // Return the ID of the newly created order document
-  } catch (error) {
+  } catch (error: any) {
     console.error('Error saving order to Firestore: ', error);
-    throw new Error('Could not save order.');
+    // Create a more detailed error message
+    let detailedMessage = 'Could not save order.';
+    if (error.message) {
+      detailedMessage += ` Details: ${error.message}`;
+    }
+    if (error.code) { // Firebase errors often have a 'code' property
+      detailedMessage += ` (Code: ${error.code})`;
+    }
+    throw new Error(detailedMessage);
   }
 };
