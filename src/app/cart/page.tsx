@@ -7,8 +7,15 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import Image from 'next/image';
-import { Minus, Plus, ShoppingCart, Trash2, XCircle } from 'lucide-react';
+import { Minus, Plus, ShoppingCart, Trash2, XCircle, Loader2 } from 'lucide-react';
 import Link from 'next/link';
+import { useAuth } from '@/context/AuthContext';
+import { useToast } from '@/hooks/use-toast';
+import { useState } from 'react';
+import { db } from '@/lib/firebase/config';
+import { saveOrder, type OrderData } from '@/lib/firebase/firestore';
+import { useRouter } from 'next/navigation';
+
 
 export default function CartPage() {
   const { 
@@ -19,14 +26,78 @@ export default function CartPage() {
     getCartTotal,
     getCartItemCount 
   } = useCart();
+  const { currentUser } = useAuth();
+  const { toast } = useToast();
+  const router = useRouter();
+  const [isProcessingCheckout, setIsProcessingCheckout] = useState(false);
 
   const handleQuantityChange = (productId: string, newQuantity: number) => {
-    if (newQuantity >= 0) { // Allow setting to 0 to trigger removal in context
+    if (newQuantity >= 0) { 
       updateItemQuantity(productId, newQuantity);
     }
   };
 
-  if (getCartItemCount() === 0) {
+  const handleProceedToCheckout = async () => {
+    if (!currentUser) {
+      toast({
+        title: 'Authentication Required',
+        description: 'Please log in to proceed with your order.',
+        variant: 'destructive',
+      });
+      router.push('/login?redirect=/cart'); // Optionally redirect to login then back to cart
+      return;
+    }
+
+    if (cartItems.length === 0) {
+      toast({
+        title: 'Empty Cart',
+        description: 'Your cart is empty. Add some items before proceeding to checkout.',
+        variant: 'destructive',
+      });
+      return;
+    }
+
+    setIsProcessingCheckout(true);
+
+    const orderItems = cartItems.map(item => ({
+      id: item.id,
+      name: item.name,
+      price: item.price,
+      quantity: item.quantity,
+      imageUrl: item.imageUrl, // Storing imageUrl for potential order review pages
+    }));
+
+    const orderData: Omit<OrderData, 'createdAt'> = { // Omit createdAt as serverTimestamp handles it
+      userId: currentUser.uid,
+      userEmail: currentUser.email,
+      items: orderItems,
+      totalAmount: getCartTotal(),
+      status: 'completed', // As per request "billing was completed"
+    };
+
+    try {
+      const orderId = await saveOrder(db, orderData as OrderData); // Cast as OrderData because firestore.ts expects createdAt
+      toast({
+        title: 'Order Placed Successfully!',
+        description: `Your order ID is ${orderId}. Thank you for your purchase.`,
+      });
+      clearCart();
+      // Optionally redirect to an order confirmation page:
+      // router.push(`/order-confirmation/${orderId}`);
+    } catch (error) {
+      console.error('Checkout error:', error);
+      toast({
+        title: 'Checkout Failed',
+        description: 'There was an issue placing your order. Please try again.',
+        variant: 'destructive',
+      });
+    } finally {
+      setIsProcessingCheckout(false);
+    }
+  };
+
+
+  if (getCartItemCount() === 0 && !isProcessingCheckout) { // Don't show empty cart if processing
     return (
       <div className="text-center py-12">
         <XCircle className="mx-auto h-16 w-16 text-muted-foreground mb-6" />
@@ -71,7 +142,7 @@ export default function CartPage() {
                     size="icon"
                     className="h-8 w-8"
                     onClick={() => handleQuantityChange(item.id, item.quantity - 1)}
-                    disabled={item.quantity <= 1}
+                    disabled={item.quantity <= 1 || isProcessingCheckout}
                   >
                     <Minus className="h-4 w-4" />
                   </Button>
@@ -81,12 +152,14 @@ export default function CartPage() {
                     onChange={(e) => handleQuantityChange(item.id, parseInt(e.target.value, 10))}
                     className="w-16 h-8 text-center"
                     min="1"
+                    disabled={isProcessingCheckout}
                   />
                   <Button
                     variant="outline"
                     size="icon"
                     className="h-8 w-8"
                     onClick={() => handleQuantityChange(item.id, item.quantity + 1)}
+                    disabled={isProcessingCheckout}
                   >
                     <Plus className="h-4 w-4" />
                   </Button>
@@ -102,6 +175,7 @@ export default function CartPage() {
                   className="text-destructive hover:text-destructive/80"
                   onClick={() => removeItemFromCart(item.id)}
                   aria-label="Remove item"
+                  disabled={isProcessingCheckout}
                 >
                   <Trash2 className="h-5 w-5" />
                 </Button>
@@ -111,7 +185,7 @@ export default function CartPage() {
         </div>
 
         <div className="lg:col-span-1">
-          <Card className="sticky top-24 shadow-lg"> {/* top-24 to account for navbar height + some padding */}
+          <Card className="sticky top-24 shadow-lg">
             <CardHeader>
               <CardTitle className="font-headline text-2xl text-primary">Order Summary</CardTitle>
             </CardHeader>
@@ -135,10 +209,27 @@ export default function CartPage() {
               </div>
             </CardContent>
             <CardFooter className="flex flex-col gap-3">
-              <Button size="lg" className="w-full bg-accent text-accent-foreground hover:bg-accent/90">
-                Proceed to Checkout
+              <Button 
+                size="lg" 
+                className="w-full bg-accent text-accent-foreground hover:bg-accent/90"
+                onClick={handleProceedToCheckout}
+                disabled={isProcessingCheckout || getCartItemCount() === 0}
+              >
+                {isProcessingCheckout ? (
+                  <>
+                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                    Processing...
+                  </>
+                ) : (
+                  'Proceed to Checkout'
+                )}
               </Button>
-              <Button variant="outline" className="w-full" onClick={clearCart}>
+              <Button 
+                variant="outline" 
+                className="w-full" 
+                onClick={clearCart}
+                disabled={isProcessingCheckout || getCartItemCount() === 0}
+              >
                 Clear Cart
               </Button>
             </CardFooter>
