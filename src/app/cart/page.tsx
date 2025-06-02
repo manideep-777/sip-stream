@@ -13,7 +13,7 @@ import { useAuth } from '@/context/AuthContext';
 import { useToast } from '@/hooks/use-toast';
 import { useState } from 'react';
 import { db } from '@/lib/firebase/config';
-import { saveOrder, type OrderToSave } from '@/lib/firebase/firestore';
+import { saveOrder, type OrderToSave, getUserProfile, type UserProfile } from '@/lib/firebase/firestore';
 import { useRouter } from 'next/navigation';
 
 
@@ -60,24 +60,57 @@ export default function CartPage() {
 
     setIsProcessingCheckout(true);
 
-    const orderItems = cartItems.map(item => ({
-      id: item.id,
-      name: item.name,
-      price: item.price,
-      quantity: item.quantity,
-      imageUrl: item.imageUrl,
-      imageHint: item.imageHint, // Added imageHint
-    }));
-
-    const orderDataPayload: OrderToSave = {
-      userId: currentUser.uid,
-      userEmail: currentUser.email,
-      items: orderItems,
-      totalAmount: getCartTotal(),
-      status: 'completed',
-    };
-
     try {
+      // Fetch user profile to check for completeness
+      let userProfile: UserProfile | null = null;
+      try {
+        userProfile = await getUserProfile(db, currentUser.uid);
+      } catch (profileError: any) {
+        console.error('Error fetching profile for checkout:', profileError);
+        toast({
+          title: 'Profile Check Failed',
+          description: profileError.message || 'Could not verify your profile information. Please try again.',
+          variant: 'destructive',
+        });
+        setIsProcessingCheckout(false);
+        return;
+      }
+
+      // Check if phone number and address are present and not empty
+      const isProfileComplete = 
+        userProfile && 
+        userProfile.phoneNumber && userProfile.phoneNumber.trim() !== '' &&
+        userProfile.address && userProfile.address.trim() !== '';
+
+      if (!isProfileComplete) {
+        toast({
+          title: 'Profile Incomplete',
+          description: 'Please update your phone number and address in your profile before proceeding to checkout.',
+          duration: 6000, // Give user more time to read this
+        });
+        router.push('/profile?redirect=/cart&reason=incomplete_profile');
+        setIsProcessingCheckout(false);
+        return;
+      }
+
+      // If profile is complete, proceed to save order
+      const orderItems = cartItems.map(item => ({
+        id: item.id,
+        name: item.name,
+        price: item.price,
+        quantity: item.quantity,
+        imageUrl: item.imageUrl,
+        imageHint: item.imageHint,
+      }));
+
+      const orderDataPayload: OrderToSave = {
+        userId: currentUser.uid,
+        userEmail: currentUser.email,
+        items: orderItems,
+        totalAmount: getCartTotal(),
+        status: 'completed',
+      };
+
       const orderId = await saveOrder(db, orderDataPayload);
       toast({
         title: 'Order Placed Successfully!',
@@ -86,7 +119,7 @@ export default function CartPage() {
       clearCart();
       setConfirmedOrderId(orderId); 
     } catch (error: any) {
-      console.error('Checkout error:', error);
+      console.error('Checkout error during saveOrder:', error);
       toast({
         title: 'Checkout Failed',
         description: error.message || 'There was an issue placing your order. Please try again.',
