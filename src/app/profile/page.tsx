@@ -5,22 +5,35 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useAuth } from '@/context/AuthContext';
 import { db } from '@/lib/firebase/config';
-import { getRecentOrdersByUser, type StoredOrderWithId } from '@/lib/firebase/firestore';
+import { getRecentOrdersByUser, type StoredOrderWithId, getUserProfile, saveUserProfile, type UserProfile } from '@/lib/firebase/firestore';
 import SectionTitle from '@/components/SectionTitle';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { UserCircle, Mail, ShoppingBag, Loader2, AlertCircle, ArrowRight } from 'lucide-react';
+import { UserCircle, Mail, ShoppingBag, Loader2, AlertCircle, ArrowRight, Pencil, Phone, MapPin } from 'lucide-react';
 import { format } from 'date-fns';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
+import EditProfileForm, { type EditProfileFormData } from '@/components/EditProfileForm';
+import { useToast } from '@/hooks/use-toast';
 
 export default function ProfilePage() {
   const { currentUser, loading: authLoading } = useAuth();
+  const { toast } = useToast();
+
   const [recentOrders, setRecentOrders] = useState<StoredOrderWithId[]>([]);
   const [ordersLoading, setOrdersLoading] = useState(true);
   const [ordersError, setOrdersError] = useState<string | null>(null);
 
+  const [userProfile, setUserProfile] = useState<UserProfile | null>(null);
+  const [profileLoading, setProfileLoading] = useState(true);
+  const [profileError, setProfileError] = useState<string | null>(null);
+  
+  const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
+  const [isSavingProfile, setIsSavingProfile] = useState(false);
+
   useEffect(() => {
     if (currentUser) {
+      // Fetch recent orders
       const fetchOrders = async () => {
         setOrdersLoading(true);
         setOrdersError(null);
@@ -29,17 +42,56 @@ export default function ProfilePage() {
           setRecentOrders(orders);
         } catch (err) {
           console.error("Error fetching recent orders:", err);
-          setOrdersError("Failed to load recent orders. Please try again later.");
+          setOrdersError("Failed to load recent orders.");
         } finally {
           setOrdersLoading(false);
         }
       };
       fetchOrders();
+
+      // Fetch user profile
+      const fetchProfile = async () => {
+        setProfileLoading(true);
+        setProfileError(null);
+        try {
+          const profile = await getUserProfile(db, currentUser.uid);
+          setUserProfile(profile);
+        } catch (err: any) {
+          console.error("Error fetching user profile:", err);
+          setProfileError(err.message || "Failed to load profile information.");
+        } finally {
+          setProfileLoading(false);
+        }
+      };
+      fetchProfile();
+
     } else if (!authLoading) {
-      // If auth is done loading and there's no user, no need to fetch orders.
       setOrdersLoading(false);
+      setProfileLoading(false);
     }
   }, [currentUser, authLoading]);
+
+  const handleOpenEditDialog = () => {
+    setIsEditDialogOpen(true);
+  };
+
+  const handleSaveProfile = async (data: EditProfileFormData) => {
+    if (!currentUser) {
+      toast({ title: "Error", description: "You must be logged in to save your profile.", variant: "destructive" });
+      return;
+    }
+    setIsSavingProfile(true);
+    try {
+      await saveUserProfile(db, currentUser.uid, data);
+      setUserProfile(prev => ({ ...prev, ...data })); // Optimistically update UI or re-fetch
+      toast({ title: "Profile Updated", description: "Your profile information has been saved." });
+      setIsEditDialogOpen(false);
+    } catch (error: any) {
+      toast({ title: "Update Failed", description: error.message || "Could not save profile.", variant: "destructive" });
+    } finally {
+      setIsSavingProfile(false);
+    }
+  };
 
   if (authLoading) {
     return (
@@ -66,7 +118,12 @@ export default function ProfilePage() {
   return (
     <div className="max-w-4xl mx-auto space-y-12">
       <div>
-        <SectionTitle>Your Profile</SectionTitle>
+        <div className="flex flex-col sm:flex-row justify-between items-center mb-6">
+          <SectionTitle className="mb-0 text-center sm:text-left">Your Profile</SectionTitle>
+          <Button variant="outline" onClick={handleOpenEditDialog} className="mt-4 sm:mt-0">
+            <Pencil className="mr-2 h-4 w-4" /> Edit Profile
+          </Button>
+        </div>
         <Card className="shadow-lg">
           <CardHeader>
             <CardTitle className="font-headline text-2xl text-primary flex items-center">
@@ -74,15 +131,54 @@ export default function ProfilePage() {
               Account Information
             </CardTitle>
           </CardHeader>
-          <CardContent className="space-y-3">
+          <CardContent className="space-y-4">
             <div className="flex items-center">
-              <Mail className="mr-3 h-5 w-5 text-muted-foreground" />
-              <span className="text-foreground"><strong>Email:</strong> {currentUser.email}</span>
+              <Mail className="mr-3 h-5 w-5 text-muted-foreground shrink-0" />
+              <div>
+                <span className="text-sm text-muted-foreground">Email</span>
+                <p className="text-foreground font-medium">{currentUser.email}</p>
+              </div>
             </div>
-            {/* More profile details can be added here */}
+            {profileLoading && <p className="text-muted-foreground flex items-center"><Loader2 className="mr-2 h-4 w-4 animate-spin" />Loading profile details...</p>}
+            {profileError && <Alert variant="destructive"><AlertCircle className="h-4 w-4"/><AlertDescription>{profileError}</AlertDescription></Alert>}
+            {!profileLoading && !profileError && (
+              <>
+                <div className="flex items-center">
+                  <Phone className="mr-3 h-5 w-5 text-muted-foreground shrink-0" />
+                   <div>
+                    <span className="text-sm text-muted-foreground">Phone Number</span>
+                    <p className="text-foreground font-medium">{userProfile?.phoneNumber || <span className="italic text-muted-foreground">Not set</span>}</p>
+                  </div>
+                </div>
+                <div className="flex items-start">
+                  <MapPin className="mr-3 h-5 w-5 text-muted-foreground shrink-0 mt-0.5" />
+                   <div>
+                    <span className="text-sm text-muted-foreground">Address</span>
+                    <p className="text-foreground font-medium whitespace-pre-wrap">{userProfile?.address || <span className="italic text-muted-foreground">Not set</span>}</p>
+                  </div>
+                </div>
+              </>
+            )}
           </CardContent>
         </Card>
       </div>
+
+      <Dialog open={isEditDialogOpen} onOpenChange={setIsEditDialogOpen}>
+        <DialogContent className="sm:max-w-[425px]">
+          <DialogHeader>
+            <DialogTitle className="font-headline text-primary">Edit Profile</DialogTitle>
+            <DialogDescription>
+              Update your phone number and address. Click save when you&apos;re done.
+            </DialogDescription>
+          </DialogHeader>
+          <EditProfileForm
+            initialData={userProfile}
+            onSave={handleSaveProfile}
+            onCancel={() => setIsEditDialogOpen(false)}
+            isSaving={isSavingProfile}
+          />
+        </DialogContent>
+      </Dialog>
 
       <div>
         <h3 className="font-headline text-2xl md:text-3xl font-bold text-primary mb-6 text-center">
@@ -124,7 +220,7 @@ export default function ProfilePage() {
                 </CardHeader>
                 <CardContent>
                   <ul className="space-y-2 text-sm text-muted-foreground">
-                    {order.items.slice(0, 2).map(item => ( // Show first 2 items as preview
+                    {order.items.slice(0, 2).map(item => ( 
                        <li key={item.id} className="flex justify-between">
                          <span>{item.name} (x{item.quantity})</span>
                          <span>${(item.price * item.quantity).toFixed(2)}</span>
