@@ -1,5 +1,5 @@
 
-import { type Firestore, collection, addDoc, serverTimestamp, doc, getDoc, Timestamp, type FieldValue } from 'firebase/firestore';
+import { type Firestore, collection, addDoc, serverTimestamp, doc, getDoc, Timestamp, query, where, orderBy, limit, getDocs, type FieldValue } from 'firebase/firestore';
 
 export interface OrderItem {
   id: string;
@@ -7,7 +7,7 @@ export interface OrderItem {
   price: number;
   quantity: number;
   imageUrl?: string;
-  imageHint?: string; // Added imageHint
+  imageHint?: string;
 }
 
 // Interface for data as it's stored/read from Firestore
@@ -19,6 +19,8 @@ export interface StoredOrderData {
   status: 'completed' | 'pending' | 'failed';
   createdAt: Timestamp; // Firestore Timestamp object on read
 }
+export type StoredOrderWithId = StoredOrderData & { id: string };
+
 
 // Interface for data to be saved (createdAt will be handled by serverTimestamp)
 export interface OrderToSave extends Omit<StoredOrderData, 'createdAt'> {}
@@ -28,7 +30,7 @@ export const saveOrder = async (db: Firestore, orderDataToSave: OrderToSave): Pr
   try {
     const docRef = await addDoc(collection(db, 'orders'), {
       ...orderDataToSave,
-      createdAt: serverTimestamp(), 
+      createdAt: serverTimestamp(),
     });
     return docRef.id;
   } catch (error: any) {
@@ -37,7 +39,7 @@ export const saveOrder = async (db: Firestore, orderDataToSave: OrderToSave): Pr
     if (error.message) {
       detailedMessage += ` Details: ${error.message}`;
     }
-    if (error.code) { 
+    if (error.code) {
       detailedMessage += ` (Code: ${error.code})`;
     }
     throw new Error(detailedMessage);
@@ -45,7 +47,7 @@ export const saveOrder = async (db: Firestore, orderDataToSave: OrderToSave): Pr
 };
 
 // Function to fetch a single order by its ID
-export const getOrderById = async (db: Firestore, orderId: string): Promise<(StoredOrderData & { id: string }) | null> => {
+export const getOrderById = async (db: Firestore, orderId: string): Promise<StoredOrderWithId | null> => {
   try {
     const orderRef = doc(db, 'orders', orderId);
     const orderSnap = await getDoc(orderRef);
@@ -58,7 +60,29 @@ export const getOrderById = async (db: Firestore, orderId: string): Promise<(Sto
     }
   } catch (error) {
     console.error('Error fetching order:', error);
-    // Re-throwing the error or you can customize how you want to handle it
-    throw error; 
+    throw error;
+  }
+};
+
+// Function to fetch recent orders for a user
+export const getRecentOrdersByUser = async (db: Firestore, userId: string, limitCount: number = 2): Promise<StoredOrderWithId[]> => {
+  try {
+    const ordersRef = collection(db, 'orders');
+    const q = query(
+      ordersRef,
+      where('userId', '==', userId),
+      orderBy('createdAt', 'desc'),
+      limit(limitCount)
+    );
+
+    const querySnapshot = await getDocs(q);
+    const orders: StoredOrderWithId[] = [];
+    querySnapshot.forEach((doc) => {
+      orders.push({ id: doc.id, ...doc.data() as StoredOrderData });
+    });
+    return orders;
+  } catch (error) {
+    console.error('Error fetching recent orders for user:', error);
+    throw error; // Re-throw to be handled by the caller
   }
 };
