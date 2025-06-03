@@ -170,7 +170,12 @@ export const getAllOrdersByUser = async (db: Firestore, userId: string): Promise
 export const saveUserProfile = async (db: Firestore, userId: string, profileData: Partial<UserProfile>): Promise<void> => {
   try {
     const userProfileRef = doc(db, 'users', userId);
-    await setDoc(userProfileRef, profileData, { merge: true });
+    // Ensure email is part of the data being saved if it's available in profileData
+    const dataToSave = { ...profileData };
+    if (profileData.email) {
+      dataToSave.email = profileData.email;
+    }
+    await setDoc(userProfileRef, dataToSave, { merge: true });
   } catch (error: any) {
     console.error('Error saving user profile to Firestore: ', error);
     throw new Error(`Could not save user profile. Details: ${error.message} (Code: ${error.code})`);
@@ -185,6 +190,7 @@ export const getUserProfile = async (db: Firestore, userId: string): Promise<Use
     if (docSnap.exists()) {
       return docSnap.data() as UserProfile;
     }
+    // Profile not found, this is not an error in itself.
     return null;
   } catch (error: any) {
     console.error(`Error fetching user profile for ${userId} from Firestore: `, error);
@@ -208,5 +214,37 @@ export const addProduct = async (db: Firestore, productData: ProductDataForFires
   }
 };
 
-export const coffeeTypes: ProductDataForFirestore['type'][] = ['beans', 'grounds', 'pods'];
-export const roastLevels: ProductDataForFirestore['roastLevel'][] = ['light', 'medium', 'dark'];
+// Function to fetch all products
+export const getAllProducts = async (db: Firestore): Promise<ProductWithId[]> => {
+  try {
+    const productsRef = collection(db, 'products');
+    const q = query(productsRef, orderBy('createdAt', 'desc'));
+    const querySnapshot = await getDocs(q);
+    const products: ProductWithId[] = [];
+    querySnapshot.forEach((docSnap) => {
+      const data = docSnap.data();
+      products.push({
+        id: docSnap.id,
+        name: data.name,
+        price: data.price,
+        imageUrl: data.imageUrl,
+        imageHint: data.imageHint,
+        type: data.type,
+        roastLevel: data.roastLevel,
+        description: data.description,
+        popularity: data.popularity,
+        createdAt: data.createdAt as Timestamp, // Assuming createdAt is stored as a Firestore Timestamp
+      });
+    });
+    return products;
+  } catch (error: any) {
+    console.error('Error fetching all products:', error);
+    throw new Error(`Could not fetch products. Details: ${error.message} (Code: ${error.code})`);
+  }
+};
+
+
+export const coffeeTypes = Object.freeze(['beans', 'grounds', 'pods'] as const);
+export const roastLevels = Object.freeze(['light', 'medium', 'dark'] as const);
+export type CoffeeType = typeof coffeeTypes[number];
+export type RoastLevel = typeof roastLevels[number];
