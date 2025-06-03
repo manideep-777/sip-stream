@@ -180,29 +180,33 @@ export default function Navbar() {
                 ))}
           </div>
           <div className="hidden md:flex items-center space-x-2">
-            <Button asChild variant="ghost" size="icon" aria-label="Cart" className="relative">
-              <Link href="/cart">
-                <ShoppingCart className="h-5 w-5" />
-                {cartItemCount > 0 && (
-                  <Badge variant="destructive" className="absolute -top-1 -right-1 h-4 w-4 p-0 flex items-center justify-center text-xs rounded-full">
-                    {cartItemCount}
-                  </Badge>
-                )}
-              </Link>
-            </Button>
+            {!isOnAdminRoute && (
+                <Button asChild variant="ghost" size="icon" aria-label="Cart" className="relative">
+                <Link href="/cart">
+                    <ShoppingCart className="h-5 w-5" />
+                    {cartItemCount > 0 && (
+                    <Badge variant="destructive" className="absolute -top-1 -right-1 h-4 w-4 p-0 flex items-center justify-center text-xs rounded-full">
+                        {cartItemCount}
+                    </Badge>
+                    )}
+                </Link>
+                </Button>
+            )}
             <AuthLinks />
           </div>
           <div className="md:hidden flex items-center">
-             <Button asChild variant="ghost" size="icon" className="mr-1 relative" aria-label="Cart">
-              <Link href="/cart">
-                <ShoppingCart className="h-5 w-5" />
-                 {cartItemCount > 0 && (
-                  <Badge variant="destructive" className="absolute -top-1 -right-1 h-4 w-4 p-0 flex items-center justify-center text-xs rounded-full">
-                    {cartItemCount}
-                  </Badge>
-                )}
-              </Link>
-            </Button>
+             {!isOnAdminRoute && (
+                <Button asChild variant="ghost" size="icon" className="mr-1 relative" aria-label="Cart">
+                <Link href="/cart">
+                    <ShoppingCart className="h-5 w-5" />
+                    {cartItemCount > 0 && (
+                    <Badge variant="destructive" className="absolute -top-1 -right-1 h-4 w-4 p-0 flex items-center justify-center text-xs rounded-full">
+                        {cartItemCount}
+                    </Badge>
+                    )}
+                </Link>
+                </Button>
+             )}
             <Sheet open={isMobileMenuOpen} onOpenChange={setIsMobileMenuOpen}>
               <SheetTrigger asChild>
                 <Button variant="ghost" size="icon" aria-label="Open menu">
@@ -237,4 +241,3 @@ export default function Navbar() {
     </nav>
   );
 }
-
