@@ -6,7 +6,8 @@ import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { useAuth } from '@/context/AuthContext';
 import { db } from '@/lib/firebase/config';
-import { getAllProducts, type ProductWithId, deleteProduct } from '@/lib/firebase/firestore';
+import { getAllProducts, type ProductWithId, deleteProduct, addProduct, type ProductDataForFirestore } from '@/lib/firebase/firestore';
+import { mockProducts } from '@/lib/mockData'; // Import mockProducts
 import SectionTitle from '@/components/SectionTitle';
 import ProductList from '@/components/admin/ProductList';
 import { Button } from '@/components/ui/button';
@@ -42,23 +43,47 @@ export default function ManageProductsPage() {
         router.replace('/admin/login');
         return;
       }
-      fetchProducts();
+      fetchProductsAndSeedIfEmpty();
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [currentUser, isAdmin, authLoading, router]);
 
-  const fetchProducts = async () => {
+  const fetchProductsAndSeedIfEmpty = async () => {
     setIsLoading(true);
     setError(null);
     try {
-      const fetchedProducts = await getAllProducts(db);
+      let fetchedProducts = await getAllProducts(db);
+
+      if (fetchedProducts.length === 0) {
+        toast({
+          title: 'No products found in database.',
+          description: 'Seeding mock products into Firestore...',
+        });
+        for (const mockProduct of mockProducts) {
+          const productData: ProductDataForFirestore = {
+            name: mockProduct.name,
+            price: mockProduct.price,
+            imageUrl: mockProduct.imageUrl,
+            imageHint: mockProduct.imageHint,
+            type: mockProduct.type,
+            roastLevel: mockProduct.roastLevel,
+            description: mockProduct.description,
+          };
+          await addProduct(db, productData);
+        }
+        toast({
+          title: 'Mock Products Seeded!',
+          description: `${mockProducts.length} products added to Firestore.`,
+        });
+        fetchedProducts = await getAllProducts(db); // Re-fetch after seeding
+      }
       setProducts(fetchedProducts);
     } catch (err: any) {
-      console.error('Error fetching products:', err);
-      setError(err.message || 'Failed to load products. Please try again.');
+      console.error('Error fetching or seeding products:', err);
+      setError(err.message || 'Failed to load or seed products. Please try again.');
       toast({
         title: 'Error Loading Products',
-        description: err.message || 'An unexpected error occurred.',
+        description: err.message || 'An unexpected error occurred during fetch/seed.',
         variant: 'destructive',
       });
     } finally {
@@ -112,9 +137,11 @@ export default function ManageProductsPage() {
   return (
     <div className="max-w-5xl mx-auto">
       <div className="mb-6 flex flex-col sm:flex-row justify-between items-center gap-4">
-        <Button variant="outline" onClick={() => router.push('/admin/dashboard')}>
-          <ArrowLeft className="mr-2 h-4 w-4" />
-          Back to Dashboard
+         <Button variant="outline" asChild>
+          <Link href="/admin/dashboard">
+            <ArrowLeft className="mr-2 h-4 w-4" />
+            Back to Dashboard
+          </Link>
         </Button>
         <SectionTitle className="mb-0 text-center sm:text-left">Manage Coffee Products</SectionTitle>
         <Button asChild className="bg-primary text-primary-foreground hover:bg-primary/90">
@@ -176,3 +203,4 @@ export default function ManageProductsPage() {
     </div>
   );
 }
+
