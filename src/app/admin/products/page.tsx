@@ -52,10 +52,8 @@ export default function ManageProductsPage() {
     }
   };
 
-  // Placeholder functions for edit and delete
   const handleEditProduct = (productId: string) => {
-    toast({ title: 'Edit Action (Coming Soon)', description: `TODO: Edit product ${productId}` });
-    // router.push(`/admin/products/edit/${productId}`); // Future implementation
+    router.push(`/admin/products/edit/${productId}`);
   };
 
   const handleDeleteProduct = (productId: string) => {
@@ -64,7 +62,6 @@ export default function ManageProductsPage() {
   };
 
   if (authLoading || (!currentUser && !authLoading) || (!isAdmin && !authLoading) ) {
-     // This initial loading state also covers the time until the redirect in useEffect happens
     return (
       <div className="flex flex-col items-center justify-center min-h-[calc(100vh-200px)]">
         <Loader2 className="h-12 w-12 animate-spin text-primary mb-4" />

@@ -1,5 +1,5 @@
 
-import { type Firestore, collection, addDoc, serverTimestamp, doc, getDoc, Timestamp, query, where, orderBy, limit, getDocs, type FieldValue, setDoc, type DocumentData } from 'firebase/firestore';
+import { type Firestore, collection, addDoc, serverTimestamp, doc, getDoc, Timestamp, query, where, orderBy, limit, getDocs, type FieldValue, setDoc, type DocumentData, updateDoc } from 'firebase/firestore';
 
 export interface OrderItem {
   id: string;
@@ -35,7 +35,7 @@ export interface UserProfile {
   isAdmin?: boolean;
 }
 
-// Product data structure for saving to Firestore (without id, popularity defaults to 0)
+// Product data structure for saving/updating to Firestore (without id, popularity defaults to 0)
 export interface ProductDataForFirestore {
   name: string;
   price: number;
@@ -44,8 +44,8 @@ export interface ProductDataForFirestore {
   type: 'beans' | 'grounds' | 'pods';
   roastLevel: 'light' | 'medium' | 'dark';
   description: string;
-  // popularity will be initialized to 0 or handled server-side if needed
-  // createdAt will be added by serverTimestamp
+  // popularity will be handled separately or during creation
+  // createdAt/updatedAt will be handled by serverTimestamp or specific update logic
 }
 
 // Product data structure when retrieved from Firestore (includes id and other potential fields)
@@ -53,6 +53,7 @@ export interface ProductWithId extends ProductDataForFirestore {
   id: string;
   popularity: number;
   createdAt: Timestamp;
+  updatedAt?: Timestamp; // Optional: if you track updates
 }
 
 
@@ -170,8 +171,7 @@ export const getAllOrdersByUser = async (db: Firestore, userId: string): Promise
 export const saveUserProfile = async (db: Firestore, userId: string, profileData: Partial<UserProfile>): Promise<void> => {
   try {
     const userProfileRef = doc(db, 'users', userId);
-    // Ensure email is part of the data being saved if it's available in profileData
-    const dataToSave = { ...profileData };
+    const dataToSave: Partial<UserProfile> & { email?: string } = { ...profileData };
     if (profileData.email) {
       dataToSave.email = profileData.email;
     }
@@ -190,11 +190,9 @@ export const getUserProfile = async (db: Firestore, userId: string): Promise<Use
     if (docSnap.exists()) {
       return docSnap.data() as UserProfile;
     }
-    // Profile not found, this is not an error in itself.
     return null;
   } catch (error: any) {
     console.error(`Error fetching user profile for ${userId} from Firestore: `, error);
-    // Re-throw other errors to be caught by the caller for UI feedback
     throw error;
   }
 };
@@ -204,8 +202,9 @@ export const addProduct = async (db: Firestore, productData: ProductDataForFires
   try {
     const docRef = await addDoc(collection(db, 'products'), {
       ...productData,
-      popularity: 0, // Initialize popularity
+      popularity: 0,
       createdAt: serverTimestamp() as FieldValue,
+      updatedAt: serverTimestamp() as FieldValue,
     });
     return docRef.id;
   } catch (error: any) {
@@ -232,14 +231,60 @@ export const getAllProducts = async (db: Firestore): Promise<ProductWithId[]> =>
         type: data.type,
         roastLevel: data.roastLevel,
         description: data.description,
-        popularity: data.popularity,
-        createdAt: data.createdAt as Timestamp, // Assuming createdAt is stored as a Firestore Timestamp
+        popularity: data.popularity || 0,
+        createdAt: data.createdAt as Timestamp,
+        updatedAt: data.updatedAt as Timestamp,
       });
     });
     return products;
   } catch (error: any) {
     console.error('Error fetching all products:', error);
     throw new Error(`Could not fetch products. Details: ${error.message} (Code: ${error.code})`);
+  }
+};
+
+// Function to fetch a single product by its ID
+export const getProductById = async (db: Firestore, productId: string): Promise<ProductWithId | null> => {
+  try {
+    const productRef = doc(db, 'products', productId);
+    const productSnap = await getDoc(productRef);
+
+    if (productSnap.exists()) {
+      const data = productSnap.data() as DocumentData;
+      return {
+        id: productSnap.id,
+        name: data.name,
+        price: data.price,
+        imageUrl: data.imageUrl,
+        imageHint: data.imageHint,
+        type: data.type,
+        roastLevel: data.roastLevel,
+        description: data.description,
+        popularity: data.popularity || 0,
+        createdAt: data.createdAt as Timestamp,
+        updatedAt: data.updatedAt as Timestamp,
+      } as ProductWithId;
+    } else {
+      console.log('No such product!');
+      return null;
+    }
+  } catch (error: any) {
+    console.error('Error fetching product by ID:', error);
+    throw new Error(`Could not fetch product ${productId}. Details: ${error.message}`);
+  }
+};
+
+// Function to update an existing product
+export const updateProduct = async (db: Firestore, productId: string, productData: Partial<ProductDataForFirestore>): Promise<void> => {
+  try {
+    const productRef = doc(db, 'products', productId);
+    await updateDoc(productRef, {
+      ...productData,
+      updatedAt: serverTimestamp() as FieldValue,
+    });
+  } catch (error: any) {
+    console.error('Error updating product in Firestore: ', error);
+    throw new Error(`Could not update product ${productId}. Details: ${error.message}`);
   }
 };
 
