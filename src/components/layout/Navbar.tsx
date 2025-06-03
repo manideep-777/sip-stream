@@ -3,7 +3,7 @@
 
 import Link from 'next/link';
 import { useState, useEffect } from 'react';
-import { Menu, X, ShoppingCart, LogOut, UserCircle, Loader2, User, ListOrdered, ShieldCheck } from 'lucide-react';
+import { Menu, X, ShoppingCart, LogOut, UserCircle, Loader2, User, ListOrdered, ShieldCheck, LayoutDashboard, PlusCircle, Package } from 'lucide-react';
 import Logo from './Logo';
 import { Button } from '@/components/ui/button';
 import { Sheet, SheetContent, SheetTrigger, SheetTitle } from '@/components/ui/sheet';
@@ -22,11 +22,19 @@ import {
 } from "@/components/ui/dropdown-menu"
 
 
-const navLinks = [
+const mainNavLinks = [
   { href: '/', label: 'Home' },
   { href: '/products', label: 'Products' },
   { href: '/ai-recommender', label: 'AI Recommender' },
   { href: '/contact', label: 'Contact Us' },
+];
+
+const adminNavLinks = [
+  { href: '/admin/dashboard', label: 'Dashboard', icon: LayoutDashboard },
+  { href: '/admin/products', label: 'View Products', icon: Package },
+  { href: '/admin/products/add', label: 'Add Product', icon: PlusCircle },
+  { href: '/admin/orders', label: 'Orders', icon: ListOrdered },
+  { href: '/admin/users', label: 'Users', icon: User },
 ];
 
 export default function Navbar() {
@@ -41,18 +49,19 @@ export default function Navbar() {
   }, [getCartItemCount, pathname]);
 
 
-  const NavLinkItem = ({ href, label, onClick }: { href: string; label: string; onClick?: () => void }) => (
+  const NavLinkItem = ({ href, label, icon: Icon, isMobile = false }: { href: string; label: string; icon?: React.ElementType; isMobile?: boolean}) => (
     <Link
       href={href}
       className={cn(
-        "text-foreground hover:text-primary transition-colors px-3 py-2 rounded-md text-sm font-medium",
-        pathname === href ? "bg-accent/20 text-primary font-semibold" : ""
+        "text-foreground hover:text-primary transition-colors px-3 py-2 rounded-md text-sm font-medium flex items-center",
+        pathname === href ? "bg-accent/20 text-primary font-semibold" : "",
+        isMobile ? "w-full" : ""
       )}
       onClick={() => {
         setIsMobileMenuOpen(false);
-        onClick?.();
       }}
     >
+      {Icon && <Icon className={cn("mr-2 h-4 w-4", { "text-accent": pathname === href && !isMobile })} />}
       {label}
     </Link>
   );
@@ -130,16 +139,17 @@ export default function Navbar() {
           <div className="px-3 py-2 text-sm font-medium text-muted-foreground border-b mb-2">
             {currentUser.email}
           </div>
-          {isAdmin && <NavLinkItem href="/admin/dashboard" label="Admin Dashboard" />}
-          <NavLinkItem href="/profile" label="Profile" />
-          <NavLinkItem href="/orders" label="My Orders" />
+          {isAdmin && <NavLinkItem href="/admin/dashboard" label="Admin Dashboard" icon={ShieldCheck} isMobile={true}/>}
+          <NavLinkItem href="/profile" label="Profile" icon={User} isMobile={true}/>
+          <NavLinkItem href="/orders" label="My Orders" icon={ListOrdered} isMobile={true}/>
           <button
             onClick={async () => {
               await logout();
               setIsMobileMenuOpen(false);
             }}
-            className="w-full text-left text-destructive hover:bg-destructive/10 transition-colors px-3 py-2 rounded-md text-sm font-medium"
+            className="w-full text-left text-destructive hover:bg-destructive/10 transition-colors px-3 py-2 rounded-md text-sm font-medium flex items-center"
           >
+            <LogOut className="mr-2 h-4 w-4" />
             Log Out
           </button>
         </>
@@ -147,11 +157,13 @@ export default function Navbar() {
     }
     return (
       <>
-        <NavLinkItem href="/login" label="Log In" />
-        <NavLinkItem href="/signup" label="Sign Up" />
+        <NavLinkItem href="/login" label="Log In" isMobile={true} />
+        <NavLinkItem href="/signup" label="Sign Up" isMobile={true} />
       </>
     );
   }
+
+  const isOnAdminRoute = isAdmin && pathname.startsWith('/admin');
 
   return (
     <nav className="sticky top-0 z-50 bg-background/80 backdrop-blur-md shadow-sm">
@@ -159,9 +171,13 @@ export default function Navbar() {
         <div className="flex items-center justify-between h-16">
           <Logo />
           <div className="hidden md:flex items-center space-x-1">
-            {navLinks.map((link) => (
-              <NavLinkItem key={link.href} href={link.href} label={link.label} />
-            ))}
+            {isOnAdminRoute 
+              ? adminNavLinks.map((link) => (
+                  <NavLinkItem key={link.href} href={link.href} label={link.label} icon={link.icon} />
+                ))
+              : mainNavLinks.map((link) => (
+                  <NavLinkItem key={link.href} href={link.href} label={link.label} />
+                ))}
           </div>
           <div className="hidden md:flex items-center space-x-2">
             <Button asChild variant="ghost" size="icon" aria-label="Cart" className="relative">
@@ -193,7 +209,7 @@ export default function Navbar() {
                   <Menu className="h-6 w-6" />
                 </Button>
               </SheetTrigger>
-              <SheetContent side="right" className="w-[250px] bg-background p-4">
+              <SheetContent side="right" className="w-[280px] bg-background p-4">
                 <SheetTitle className="sr-only">Navigation Menu</SheetTitle>
                 <div className="flex justify-between items-center mb-6">
                   <Logo />
@@ -202,9 +218,13 @@ export default function Navbar() {
                    </Button>
                 </div>
                 <div className="flex flex-col space-y-1">
-                  {navLinks.map((link) => (
-                     <NavLinkItem key={link.href} href={link.href} label={link.label} />
-                  ))}
+                  {isOnAdminRoute
+                    ? adminNavLinks.map((link) => (
+                        <NavLinkItem key={link.href} href={link.href} label={link.label} icon={link.icon} isMobile={true}/>
+                      ))
+                    : mainNavLinks.map((link) => (
+                        <NavLinkItem key={link.href} href={link.href} label={link.label} isMobile={true}/>
+                      ))}
                   <div className="pt-2 mt-2 border-t">
                      <MobileAuthLinks />
                   </div>
@@ -217,3 +237,4 @@ export default function Navbar() {
     </nav>
   );
 }
+
