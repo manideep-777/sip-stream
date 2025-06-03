@@ -32,7 +32,27 @@ export interface UserProfile {
   email?: string;
   phoneNumber?: string;
   address?: string;
-  isAdmin?: boolean; // Added isAdmin field
+  isAdmin?: boolean;
+}
+
+// Product data structure for saving to Firestore (without id, popularity defaults to 0)
+export interface ProductDataForFirestore {
+  name: string;
+  price: number;
+  imageUrl: string;
+  imageHint: string;
+  type: 'beans' | 'grounds' | 'pods';
+  roastLevel: 'light' | 'medium' | 'dark';
+  description: string;
+  // popularity will be initialized to 0 or handled server-side if needed
+  // createdAt will be added by serverTimestamp
+}
+
+// Product data structure when retrieved from Firestore (includes id and other potential fields)
+export interface ProductWithId extends ProductDataForFirestore {
+  id: string;
+  popularity: number;
+  createdAt: Timestamp;
 }
 
 
@@ -63,24 +83,23 @@ export const getOrderById = async (db: Firestore, orderId: string): Promise<Stor
     const orderSnap = await getDoc(orderRef);
 
     if (orderSnap.exists()) {
-      // Explicitly cast to ensure type safety, especially with Timestamp.
       const data = orderSnap.data() as DocumentData;
-      return { 
+      return {
         id: orderSnap.id,
         userId: data.userId,
         userEmail: data.userEmail,
         items: data.items as OrderItem[],
         totalAmount: data.totalAmount,
         status: data.status,
-        createdAt: data.createdAt as Timestamp, // Ensure createdAt is cast to Timestamp
+        createdAt: data.createdAt as Timestamp,
       } as StoredOrderWithId;
     } else {
       console.log('No such order!');
       return null;
     }
-  } catch (error) {
+  } catch (error: any) {
     console.error('Error fetching order:', error);
-    throw error; // Re-throw other errors
+    throw error;
   }
 };
 
@@ -99,7 +118,7 @@ export const getRecentOrdersByUser = async (db: Firestore, userId: string, limit
     const orders: StoredOrderWithId[] = [];
     querySnapshot.forEach((docSnap) => {
       const data = docSnap.data() as DocumentData;
-      orders.push({ 
+      orders.push({
         id: docSnap.id,
         userId: data.userId,
         userEmail: data.userEmail,
@@ -112,7 +131,7 @@ export const getRecentOrdersByUser = async (db: Firestore, userId: string, limit
     return orders;
   } catch (error) {
     console.error('Error fetching recent orders for user:', error);
-    throw error; // Re-throw
+    throw error;
   }
 };
 
@@ -130,7 +149,7 @@ export const getAllOrdersByUser = async (db: Firestore, userId: string): Promise
     const orders: StoredOrderWithId[] = [];
     querySnapshot.forEach((docSnap) => {
       const data = docSnap.data() as DocumentData;
-      orders.push({ 
+      orders.push({
         id: docSnap.id,
         userId: data.userId,
         userEmail: data.userEmail,
@@ -143,7 +162,7 @@ export const getAllOrdersByUser = async (db: Firestore, userId: string): Promise
     return orders;
   } catch (error) {
     console.error('Error fetching all orders for user:', error);
-    throw error; // Re-throw
+    throw error;
   }
 };
 
@@ -151,9 +170,6 @@ export const getAllOrdersByUser = async (db: Firestore, userId: string): Promise
 export const saveUserProfile = async (db: Firestore, userId: string, profileData: Partial<UserProfile>): Promise<void> => {
   try {
     const userProfileRef = doc(db, 'users', userId);
-    // Using Partial<UserProfile> as profileData might not contain all fields every time.
-    // The isAdmin field will not be managed through this function by default user edits.
-    // It should be managed directly in Firestore or via a secure admin backend process.
     await setDoc(userProfileRef, profileData, { merge: true });
   } catch (error: any) {
     console.error('Error saving user profile to Firestore: ', error);
@@ -169,15 +185,28 @@ export const getUserProfile = async (db: Firestore, userId: string): Promise<Use
     if (docSnap.exists()) {
       return docSnap.data() as UserProfile;
     }
-    return null; 
+    return null;
   } catch (error: any) {
     console.error(`Error fetching user profile for ${userId} from Firestore: `, error);
-    let message = "Failed to load profile information.";
-     if (error.code === 'permission-denied') {
-      message = `Permission denied fetching user profile. Ensure Firestore rules allow reads for the current user on the 'users/${userId}' document. (Code: ${error.code})`;
-    } else if (error.message) {
-      message = `Failed to load profile information: ${error.message} (Code: ${error.code || 'N/A'})`;
-    }
-    throw new Error(message);
+    // Re-throw other errors to be caught by the caller for UI feedback
+    throw error;
   }
 };
+
+// Function to add a new product
+export const addProduct = async (db: Firestore, productData: ProductDataForFirestore): Promise<string> => {
+  try {
+    const docRef = await addDoc(collection(db, 'products'), {
+      ...productData,
+      popularity: 0, // Initialize popularity
+      createdAt: serverTimestamp() as FieldValue,
+    });
+    return docRef.id;
+  } catch (error: any) {
+    console.error('Error adding product to Firestore: ', error);
+    throw new Error(`Could not add product. Details: ${error.message} (Code: ${error.code})`);
+  }
+};
+
+export const coffeeTypes: ProductDataForFirestore['type'][] = ['beans', 'grounds', 'pods'];
+export const roastLevels: ProductDataForFirestore['roastLevel'][] = ['light', 'medium', 'dark'];
