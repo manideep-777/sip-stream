@@ -62,7 +62,7 @@ export default function AdminDashboardPage() {
                 <PlusCircle className="mr-2 h-4 w-4" /> Add New Product
               </Link>
             </Button>
-            <Button asChild variant="ghost" className="text-muted-foreground hover:text-primary">
+            <Button variant="ghost" className="text-muted-foreground hover:text-primary">
               {/* <Link href="/admin/products"> TODO: Link to view all products page */}
                 <List className="mr-2 h-4 w-4" /> View All Products (Coming Soon)
               {/* </Link> */}
