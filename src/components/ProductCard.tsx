@@ -2,20 +2,23 @@
 'use client';
 
 import Image from 'next/image';
-import type { Product } from '@/lib/mockData';
+import type { ProductWithId } from '@/lib/firebase/firestore'; // Import ProductWithId
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { ShoppingCart } from 'lucide-react';
 import { useCart } from '@/context/CartContext';
 
 interface ProductCardProps {
-  product: Product;
+  product: ProductWithId; // Change type here
 }
 
 export default function ProductCard({ product }: ProductCardProps) {
   const { addItemToCart } = useCart();
 
   const handleAddToCart = () => {
+    // The addItemToCart function in CartContext expects a 'Product' type from 'lib/mockData'.
+    // ProductWithId is structurally compatible with it (contains all required fields like id, name, price, etc.).
+    // So, we can pass the 'product' (which is ProductWithId) directly.
     addItemToCart(product, 1);
   };
 

@@ -1,38 +1,61 @@
+
 'use client';
 
 import { useState, useEffect, useMemo } from 'react';
 import ProductCard from '@/components/ProductCard';
 import SectionTitle from '@/components/SectionTitle';
-import { mockProducts, coffeeTypes, roastLevels, type Product } from '@/lib/mockData';
+import { db } from '@/lib/firebase/config';
+import { getAllProducts, type ProductWithId, coffeeTypes, roastLevels } from '@/lib/firebase/firestore';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Button } from '@/components/ui/button';
-import { Filter, X } from 'lucide-react';
+import { Filter, X, Loader2, AlertCircle } from 'lucide-react';
 
 type SortOption = 'popularity' | 'price-asc' | 'price-desc' | 'name-asc' | 'name-desc';
 
 export default function ProductsPage() {
+  const [allProducts, setAllProducts] = useState<ProductWithId[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
   const [searchTerm, setSearchTerm] = useState('');
-  const [selectedType, setSelectedType] = useState<Product['type'] | 'all'>('all');
-  const [selectedRoast, setSelectedRoast] = useState<Product['roastLevel'] | 'all'>('all');
+  const [selectedType, setSelectedType] = useState<ProductWithId['type'] | 'all'>('all');
+  const [selectedRoast, setSelectedRoast] = useState<ProductWithId['roastLevel'] | 'all'>('all');
   const [sortOption, setSortOption] = useState<SortOption>('popularity');
-  const [filteredProducts, setFilteredProducts] = useState<Product[]>(mockProducts);
+  const [filteredProducts, setFilteredProducts] = useState<ProductWithId[]>([]);
 
   useEffect(() => {
-    let products = mockProducts;
+    const fetchProducts = async () => {
+      setIsLoading(true);
+      setError(null);
+      try {
+        const productsFromDB = await getAllProducts(db);
+        setAllProducts(productsFromDB);
+      } catch (err: any) {
+        console.error("Error fetching products:", err);
+        setError(err.message || "Failed to load products. Please try again.");
+      } finally {
+        setIsLoading(false);
+      }
+    };
+    fetchProducts();
+  }, []);
+
+  useEffect(() => {
+    let productsToProcess = [...allProducts];
 
     if (searchTerm) {
-      products = products.filter(p => p.name.toLowerCase().includes(searchTerm.toLowerCase()));
+      productsToProcess = productsToProcess.filter(p => p.name.toLowerCase().includes(searchTerm.toLowerCase()));
     }
     if (selectedType !== 'all') {
-      products = products.filter(p => p.type === selectedType);
+      productsToProcess = productsToProcess.filter(p => p.type === selectedType);
     }
     if (selectedRoast !== 'all') {
-      products = products.filter(p => p.roastLevel === selectedRoast);
+      productsToProcess = productsToProcess.filter(p => p.roastLevel === selectedRoast);
     }
 
-    products = [...products].sort((a, b) => {
+    productsToProcess = [...productsToProcess].sort((a, b) => {
       switch (sortOption) {
         case 'price-asc':
           return a.price - b.price;
@@ -44,12 +67,12 @@ export default function ProductsPage() {
           return b.name.localeCompare(a.name);
         case 'popularity':
         default:
-          return b.popularity - a.popularity;
+          return (b.popularity || 0) - (a.popularity || 0);
       }
     });
 
-    setFilteredProducts(products);
-  }, [searchTerm, selectedType, selectedRoast, sortOption]);
+    setFilteredProducts(productsToProcess);
+  }, [allProducts, searchTerm, selectedType, selectedRoast, sortOption]);
 
   const resetFilters = () => {
     setSearchTerm('');
@@ -65,6 +88,43 @@ export default function ProductsPage() {
     if (selectedRoast !== 'all') count++;
     return count;
   }, [searchTerm, selectedType, selectedRoast]);
+
+  if (isLoading) {
+    return (
+      <div className="flex flex-col items-center justify-center min-h-[calc(100vh-400px)]">
+        <Loader2 className="h-12 w-12 animate-spin text-primary mb-4" />
+        <p className="text-muted-foreground">Loading our delicious coffees...</p>
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="flex flex-col items-center justify-center min-h-[calc(100vh-400px)] text-center">
+        <AlertCircle className="h-12 w-12 text-destructive mb-4" />
+        <SectionTitle as="h3" className="text-2xl mb-2">Failed to Load Coffees</SectionTitle>
+        <p className="text-muted-foreground mb-6">{error}</p>
+        <Button onClick={() => {
+          setIsLoading(true); // Set loading true before re-fetching
+          const fetchProducts = async () => {
+            setError(null);
+            try {
+              const productsFromDB = await getAllProducts(db);
+              setAllProducts(productsFromDB);
+            } catch (err: any) {
+              console.error("Error re-fetching products:", err);
+              setError(err.message || "Failed to load products. Please try again.");
+            } finally {
+              setIsLoading(false);
+            }
+          };
+          fetchProducts();
+        }} variant="outline">
+          Try Again
+        </Button>
+      </div>
+    );
+  }
 
   return (
     <div>
@@ -85,7 +145,7 @@ export default function ProductsPage() {
           </div>
           <div>
             <Label htmlFor="type-filter" className="block text-sm font-medium text-muted-foreground mb-1">Filter by Type</Label>
-            <Select value={selectedType} onValueChange={(value) => setSelectedType(value as Product['type'] | 'all')}>
+            <Select value={selectedType} onValueChange={(value) => setSelectedType(value as ProductWithId['type'] | 'all')}>
               <SelectTrigger id="type-filter" className="w-full">
                 <SelectValue placeholder="Select Type" />
               </SelectTrigger>
@@ -99,7 +159,7 @@ export default function ProductsPage() {
           </div>
           <div>
             <Label htmlFor="roast-filter" className="block text-sm font-medium text-muted-foreground mb-1">Filter by Roast</Label>
-            <Select value={selectedRoast} onValueChange={(value) => setSelectedRoast(value as Product['roastLevel'] | 'all')}>
+            <Select value={selectedRoast} onValueChange={(value) => setSelectedRoast(value as ProductWithId['roastLevel'] | 'all')}>
               <SelectTrigger id="roast-filter" className="w-full">
                 <SelectValue placeholder="Select Roast Level" />
               </SelectTrigger>
