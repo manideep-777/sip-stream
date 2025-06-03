@@ -7,7 +7,9 @@ import { useAuth } from '@/context/AuthContext';
 import SectionTitle from '@/components/SectionTitle';
 import AddProductForm from '@/components/admin/AddProductForm';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import { Loader2, PlusCircle } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { Loader2, PlusCircle, ArrowLeft } from 'lucide-react';
+import Link from 'next/link';
 
 export default function AddProductPage() {
   const { currentUser, isAdmin, loading: authLoading } = useAuth();
@@ -32,6 +34,12 @@ export default function AddProductPage() {
 
   return (
     <div className="max-w-2xl mx-auto">
+      <div className="mb-6">
+        <Button variant="outline" onClick={() => router.push('/admin/dashboard')}>
+          <ArrowLeft className="mr-2 h-4 w-4" />
+          Back to Dashboard
+        </Button>
+      </div>
       <SectionTitle>Add New Coffee Product</SectionTitle>
       <Card className="shadow-lg">
         <CardHeader>
