@@ -29,10 +29,10 @@ export interface OrderToSave extends Omit<StoredOrderData, 'createdAt' | 'items'
 
 
 export interface UserProfile {
-  email?: string; // Added email field
+  email?: string;
   phoneNumber?: string;
-  address?: string; // A simple string for address for now
-  // You can add other fields like displayName, photoURL if needed
+  address?: string;
+  isAdmin?: boolean; // Added isAdmin field
 }
 
 
@@ -152,6 +152,8 @@ export const saveUserProfile = async (db: Firestore, userId: string, profileData
   try {
     const userProfileRef = doc(db, 'users', userId);
     // Using Partial<UserProfile> as profileData might not contain all fields every time.
+    // The isAdmin field will not be managed through this function by default user edits.
+    // It should be managed directly in Firestore or via a secure admin backend process.
     await setDoc(userProfileRef, profileData, { merge: true });
   } catch (error: any) {
     console.error('Error saving user profile to Firestore: ', error);
@@ -167,20 +169,15 @@ export const getUserProfile = async (db: Firestore, userId: string): Promise<Use
     if (docSnap.exists()) {
       return docSnap.data() as UserProfile;
     }
-    // If document does not exist, it's not an error in this context, just no profile yet.
     return null; 
   } catch (error: any) {
-    // Log the error for debugging purposes
     console.error(`Error fetching user profile for ${userId} from Firestore: `, error);
-    
-    // Construct a user-friendly error message and re-throw
     let message = "Failed to load profile information.";
-    if ((error as any).code === 'permission-denied') {
-      message = `Permission denied fetching user profile. Ensure Firestore rules allow reads for the current user on the 'users/${userId}' document. (Code: ${(error as any).code})`;
-    } else if ((error as any).message) {
-      message = `Failed to load profile information: ${(error as any).message} (Code: ${(error as any).code || 'N/A'})`;
+     if (error.code === 'permission-denied') {
+      message = `Permission denied fetching user profile. Ensure Firestore rules allow reads for the current user on the 'users/${userId}' document. (Code: ${error.code})`;
+    } else if (error.message) {
+      message = `Failed to load profile information: ${error.message} (Code: ${error.code || 'N/A'})`;
     }
-    // Re-throw the error so the calling component (ProfilePage) can catch it and update the UI.
     throw new Error(message);
   }
 };

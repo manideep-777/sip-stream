@@ -3,8 +3,9 @@
 
 import type { ReactNode, Dispatch, SetStateAction } from 'react';
 import React, { createContext, useContext, useEffect, useState } from 'react';
-import { type User, onAuthStateChanged, signOut as firebaseSignOut, getIdTokenResult } from 'firebase/auth';
-import { auth } from '@/lib/firebase/config';
+import { type User, onAuthStateChanged, signOut as firebaseSignOut } from 'firebase/auth';
+import { auth, db } from '@/lib/firebase/config';
+import { getUserProfile, type UserProfile } from '@/lib/firebase/firestore';
 import { useRouter } from 'next/navigation';
 import { useToast } from '@/hooks/use-toast';
 
@@ -30,11 +31,11 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       setCurrentUser(user);
       if (user) {
         try {
-          const idTokenResult = await getIdTokenResult(user);
-          setIsAdmin(idTokenResult.claims.isAdmin === true);
+          const userProfile = await getUserProfile(db, user.uid);
+          setIsAdmin(userProfile?.isAdmin === true);
         } catch (error) {
-          console.error("Error getting ID token result:", error);
-          setIsAdmin(false);
+          console.error("Error fetching user profile for admin check:", error);
+          setIsAdmin(false); // Default to false if profile fetch fails or no admin flag
         }
       } else {
         setIsAdmin(false);
