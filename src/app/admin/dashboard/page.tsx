@@ -3,10 +3,12 @@
 
 import { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
+import Link from 'next/link';
 import { useAuth } from '@/context/AuthContext';
 import SectionTitle from '@/components/SectionTitle';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import { Loader2, ShieldCheck, Package, Settings, BarChart3 } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { Loader2, ShieldCheck, Package, Settings, BarChart3, ListOrdered, Users, PlusCircle, Eye } from 'lucide-react';
 
 export default function AdminDashboardPage() {
   const { currentUser, isAdmin, loading: authLoading } = useAuth();
@@ -32,7 +34,7 @@ export default function AdminDashboardPage() {
   return (
     <div>
       <SectionTitle>Admin Dashboard</SectionTitle>
-      <Card className="shadow-lg mb-8">
+      <Card className="shadow-lg mb-8 border-primary/10">
         <CardHeader>
           <CardTitle className="font-headline text-2xl text-primary flex items-center">
             <ShieldCheck className="mr-3 h-7 w-7 text-accent" />
@@ -41,27 +43,73 @@ export default function AdminDashboardPage() {
         </CardHeader>
         <CardContent>
           <p className="text-muted-foreground">
-            This is the central hub for managing your SipStream store. Use the sidebar navigation to manage products, orders, users, and view analytics.
+            This is the central hub for managing your SipStream store. Use the sections below to manage products, orders, and users.
           </p>
         </CardContent>
       </Card>
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        {/* Product Management Card */}
         <Card className="shadow-md hover:shadow-lg transition-shadow">
           <CardHeader>
             <CardTitle className="flex items-center text-primary">
-              <Package className="mr-3 h-6 w-6 text-accent" /> Quick Stats
+              <Package className="mr-3 h-6 w-6 text-accent" /> Product Management
             </CardTitle>
-            <CardDescription>Overview of your store's performance.</CardDescription>
+            <CardDescription>Manage your coffee products.</CardDescription>
           </CardHeader>
-          <CardContent>
-            <p className="text-muted-foreground text-sm">Total Products: {/* TODO: Fetch count */}XX</p>
-            <p className="text-muted-foreground text-sm mt-1">Pending Orders: {/* TODO: Fetch count */}YY</p>
-            <p className="text-muted-foreground text-sm mt-1">Total Users: {/* TODO: Fetch count */}ZZ</p>
+          <CardContent className="space-y-3">
+            <Button asChild className="w-full bg-primary/90 text-primary-foreground hover:bg-primary/80">
+              <Link href="/admin/products/add">
+                <PlusCircle className="mr-2 h-4 w-4" /> Add New Product
+              </Link>
+            </Button>
+            <Button asChild variant="outline" className="w-full">
+              <Link href="/admin/products">
+                <Eye className="mr-2 h-4 w-4" /> View All Products
+              </Link>
+            </Button>
+             <p className="text-muted-foreground text-sm mt-2 pt-2 border-t border-border">Total Products: {/* TODO: Fetch count */}XX</p>
           </CardContent>
         </Card>
 
+        {/* Order Management Card */}
         <Card className="shadow-md hover:shadow-lg transition-shadow opacity-70 cursor-not-allowed">
+          <CardHeader>
+            <CardTitle className="flex items-center text-primary">
+              <ListOrdered className="mr-3 h-6 w-6 text-accent" /> Order Management
+            </CardTitle>
+            <CardDescription>View and manage customer orders. (Coming Soon)</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <Button asChild variant="outline" className="w-full" disabled>
+              <Link href="/admin/orders">
+                <Eye className="mr-2 h-4 w-4" /> View Orders
+              </Link>
+            </Button>
+            <p className="text-muted-foreground text-sm mt-2 pt-2 border-t border-border">Pending Orders: {/* TODO: Fetch count */}YY</p>
+          </CardContent>
+        </Card>
+
+        {/* User Management Card */}
+         <Card className="shadow-md hover:shadow-lg transition-shadow opacity-70 cursor-not-allowed">
+          <CardHeader>
+            <CardTitle className="flex items-center text-primary">
+              <Users className="mr-3 h-6 w-6 text-accent" /> User Management
+            </CardTitle>
+            <CardDescription>Manage registered users. (Coming Soon)</CardDescription>
+          </CardHeader>
+          <CardContent>
+             <Button asChild variant="outline" className="w-full" disabled>
+              <Link href="/admin/users">
+                <Eye className="mr-2 h-4 w-4" /> View Users
+              </Link>
+            </Button>
+             <p className="text-muted-foreground text-sm mt-2 pt-2 border-t border-border">Total Users: {/* TODO: Fetch count */}ZZ</p>
+          </CardContent>
+        </Card>
+
+        {/* Sales Analytics Card (Placeholder) */}
+        <Card className="shadow-md hover:shadow-lg transition-shadow opacity-50 cursor-not-allowed">
           <CardHeader>
             <CardTitle className="flex items-center text-primary">
               <BarChart3 className="mr-3 h-6 w-6 text-accent" /> Sales Analytics
@@ -73,7 +121,8 @@ export default function AdminDashboardPage() {
           </CardContent>
         </Card>
         
-        <Card className="shadow-md hover:shadow-lg transition-shadow opacity-70 cursor-not-allowed">
+        {/* Store Settings Card (Placeholder) */}
+        <Card className="shadow-md hover:shadow-lg transition-shadow opacity-50 cursor-not-allowed">
           <CardHeader>
             <CardTitle className="flex items-center text-primary">
               <Settings className="mr-3 h-6 w-6 text-accent" /> Store Settings

@@ -3,7 +3,7 @@
 
 import Link from 'next/link';
 import { useState, useEffect } from 'react';
-import { Menu, X, ShoppingCart, LogOut, UserCircle, Loader2, User, ListOrdered } from 'lucide-react';
+import { Menu, X, ShoppingCart, LogOut, UserCircle, Loader2, User, ListOrdered, ShieldCheck } from 'lucide-react';
 import Logo from './Logo';
 import { Button } from '@/components/ui/button';
 import { Sheet, SheetContent, SheetTrigger, SheetTitle } from '@/components/ui/sheet';
@@ -34,7 +34,7 @@ export default function Navbar() {
   const pathname = usePathname();
   const { getCartItemCount } = useCart();
   const [cartItemCount, setCartItemCount] = useState(0);
-  const { currentUser, loading: authLoading, logout } = useAuth();
+  const { currentUser, loading: authLoading, logout, isAdmin } = useAuth();
 
   useEffect(() => {
     setCartItemCount(getCartItemCount());
@@ -79,6 +79,14 @@ export default function Navbar() {
               </div>
             </DropdownMenuLabel>
             <DropdownMenuSeparator />
+            {isAdmin && (
+              <DropdownMenuItem asChild className="cursor-pointer">
+                <Link href="/admin/dashboard">
+                  <ShieldCheck className="mr-2 h-4 w-4 text-accent" />
+                  <span>Admin Dashboard</span>
+                </Link>
+              </DropdownMenuItem>
+            )}
             <DropdownMenuItem asChild className="cursor-pointer">
               <Link href="/profile">
                 <User className="mr-2 h-4 w-4" />
@@ -122,6 +130,7 @@ export default function Navbar() {
           <div className="px-3 py-2 text-sm font-medium text-muted-foreground border-b mb-2">
             {currentUser.email}
           </div>
+          {isAdmin && <NavLinkItem href="/admin/dashboard" label="Admin Dashboard" />}
           <NavLinkItem href="/profile" label="Profile" />
           <NavLinkItem href="/orders" label="My Orders" />
           <button
