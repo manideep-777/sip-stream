@@ -56,8 +56,7 @@ export default function AddProductForm() {
         description: `Product "${data.name}" (ID: ${productId}) has been successfully added.`,
       });
       form.reset();
-      // Optionally redirect to product list page or stay on form
-      // router.push('/admin/products'); 
+      router.push('/admin/products'); 
     } catch (error: any) {
       console.error("Error adding product:", error);
       toast({
