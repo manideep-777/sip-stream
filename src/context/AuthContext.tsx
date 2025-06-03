@@ -3,7 +3,7 @@
 
 import type { ReactNode, Dispatch, SetStateAction } from 'react';
 import React, { createContext, useContext, useEffect, useState } from 'react';
-import { type User, onAuthStateChanged, signOut as firebaseSignOut } from 'firebase/auth';
+import { type User, onAuthStateChanged, signOut as firebaseSignOut, getIdTokenResult } from 'firebase/auth';
 import { auth } from '@/lib/firebase/config';
 import { useRouter } from 'next/navigation';
 import { useToast } from '@/hooks/use-toast';
@@ -13,6 +13,7 @@ interface AuthContextType {
   setCurrentUser: Dispatch<SetStateAction<User | null>>;
   loading: boolean;
   logout: () => Promise<void>;
+  isAdmin: boolean;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -20,12 +21,24 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined);
 export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const [currentUser, setCurrentUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
+  const [isAdmin, setIsAdmin] = useState(false);
   const router = useRouter();
   const { toast } = useToast();
 
   useEffect(() => {
-    const unsubscribe = onAuthStateChanged(auth, (user) => {
+    const unsubscribe = onAuthStateChanged(auth, async (user) => {
       setCurrentUser(user);
+      if (user) {
+        try {
+          const idTokenResult = await getIdTokenResult(user);
+          setIsAdmin(idTokenResult.claims.isAdmin === true);
+        } catch (error) {
+          console.error("Error getting ID token result:", error);
+          setIsAdmin(false);
+        }
+      } else {
+        setIsAdmin(false);
+      }
       setLoading(false);
     });
     return () => unsubscribe();
@@ -35,6 +48,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     try {
       await firebaseSignOut(auth);
       setCurrentUser(null);
+      setIsAdmin(false); // Reset admin status on logout
       toast({ title: 'Logged out successfully.' });
       router.push('/');
     } catch (error) {
@@ -44,7 +58,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   };
 
   return (
-    <AuthContext.Provider value={{ currentUser, setCurrentUser, loading, logout }}>
+    <AuthContext.Provider value={{ currentUser, setCurrentUser, loading, logout, isAdmin }}>
       {children}
     </AuthContext.Provider>
   );
