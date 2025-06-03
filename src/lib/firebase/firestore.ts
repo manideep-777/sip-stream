@@ -1,5 +1,5 @@
 
-import { type Firestore, collection, addDoc, serverTimestamp, doc, getDoc, Timestamp, query, where, orderBy, limit, getDocs, type FieldValue, setDoc, type DocumentData, updateDoc } from 'firebase/firestore';
+import { type Firestore, collection, addDoc, serverTimestamp, doc, getDoc, Timestamp, query, where, orderBy, limit, getDocs, type FieldValue, setDoc, type DocumentData, updateDoc, deleteDoc } from 'firebase/firestore';
 
 export interface OrderItem {
   id: string;
@@ -193,6 +193,8 @@ export const getUserProfile = async (db: Firestore, userId: string): Promise<Use
     return null;
   } catch (error: any) {
     console.error(`Error fetching user profile for ${userId} from Firestore: `, error);
+    // Re-throw the error if you want calling code to handle it,
+    // or handle it here (e.g., return a default profile or specific error object)
     throw error;
   }
 };
@@ -202,7 +204,7 @@ export const addProduct = async (db: Firestore, productData: ProductDataForFires
   try {
     const docRef = await addDoc(collection(db, 'products'), {
       ...productData,
-      popularity: 0,
+      popularity: 0, // Initialize popularity
       createdAt: serverTimestamp() as FieldValue,
       updatedAt: serverTimestamp() as FieldValue,
     });
@@ -217,6 +219,7 @@ export const addProduct = async (db: Firestore, productData: ProductDataForFires
 export const getAllProducts = async (db: Firestore): Promise<ProductWithId[]> => {
   try {
     const productsRef = collection(db, 'products');
+    // Order by createdAt in descending order to get newest products first
     const q = query(productsRef, orderBy('createdAt', 'desc'));
     const querySnapshot = await getDocs(q);
     const products: ProductWithId[] = [];
@@ -232,8 +235,8 @@ export const getAllProducts = async (db: Firestore): Promise<ProductWithId[]> =>
         roastLevel: data.roastLevel,
         description: data.description,
         popularity: data.popularity || 0,
-        createdAt: data.createdAt as Timestamp,
-        updatedAt: data.updatedAt as Timestamp,
+        createdAt: data.createdAt as Timestamp, // Cast to Timestamp
+        updatedAt: data.updatedAt as Timestamp, // Cast to Timestamp
       });
     });
     return products;
@@ -285,6 +288,17 @@ export const updateProduct = async (db: Firestore, productId: string, productDat
   } catch (error: any) {
     console.error('Error updating product in Firestore: ', error);
     throw new Error(`Could not update product ${productId}. Details: ${error.message}`);
+  }
+};
+
+// Function to delete a product
+export const deleteProduct = async (db: Firestore, productId: string): Promise<void> => {
+  try {
+    const productRef = doc(db, 'products', productId);
+    await deleteDoc(productRef);
+  } catch (error: any) {
+    console.error('Error deleting product from Firestore: ', error);
+    throw new Error(`Could not delete product ${productId}. Details: ${error.message}`);
   }
 };
 
