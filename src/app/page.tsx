@@ -1,14 +1,40 @@
+
+'use client';
+
+import { useState, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import Link from 'next/link';
 import SectionTitle from '@/components/SectionTitle';
 import ProductCard from '@/components/ProductCard';
-import { mockProducts } from '@/lib/mockData';
-import { ArrowRight, Star } from 'lucide-react';
+import { db } from '@/lib/firebase/config';
+import { getAllProducts, type ProductWithId } from '@/lib/firebase/firestore';
+import { ArrowRight, Star, Loader2, AlertCircle } from 'lucide-react';
 import Image from 'next/image';
 import { Card, CardContent } from '@/components/ui/card';
 
 export default function Home() {
-  const featuredProducts = mockProducts.slice(0, 3); // Display first 3 products as featured
+  const [featuredProducts, setFeaturedProducts] = useState<ProductWithId[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    const fetchProducts = async () => {
+      setIsLoading(true);
+      setError(null);
+      try {
+        const allProducts = await getAllProducts(db);
+        // Sort by popularity descending, then take the top 3
+        const sortedByPopularity = [...allProducts].sort((a, b) => (b.popularity || 0) - (a.popularity || 0));
+        setFeaturedProducts(sortedByPopularity.slice(0, 3));
+      } catch (err: any) {
+        console.error("Error fetching products for home page:", err);
+        setError(err.message || "Failed to load featured coffees.");
+      } finally {
+        setIsLoading(false);
+      }
+    };
+    fetchProducts();
+  }, []);
 
   const testimonials = [
     { id: 1, name: 'Sarah L.', quote: "SipStream's AI recommender found my new favorite coffee! The quality is outstanding.", avatar: 'https://placehold.co/100x100.png', hint: 'woman portrait' },
@@ -38,11 +64,31 @@ export default function Home() {
       {/* Featured Products Section */}
       <section>
         <SectionTitle>Featured Coffees</SectionTitle>
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-          {featuredProducts.map((product) => (
-            <ProductCard key={product.id} product={product} />
-          ))}
-        </div>
+        {isLoading && (
+          <div className="flex items-center justify-center py-10">
+            <Loader2 className="h-8 w-8 animate-spin text-primary mr-3" />
+            <p className="text-muted-foreground">Loading featured coffees...</p>
+          </div>
+        )}
+        {error && !isLoading && (
+          <div className="bg-destructive/10 border border-destructive text-destructive p-4 rounded-md flex items-center gap-3 justify-center">
+            <AlertCircle className="h-6 w-6" />
+            <div>
+              <h4 className="font-semibold">Could not load featured coffees</h4>
+              <p className="text-sm">{error}</p>
+            </div>
+          </div>
+        )}
+        {!isLoading && !error && featuredProducts.length > 0 && (
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+            {featuredProducts.map((product) => (
+              <ProductCard key={product.id} product={product} />
+            ))}
+          </div>
+        )}
+        {!isLoading && !error && featuredProducts.length === 0 && (
+           <p className="text-center text-muted-foreground py-10">No featured coffees available at the moment. Check back soon!</p>
+        )}
         <div className="text-center mt-8">
           <Button asChild variant="outline">
             <Link href="/products">View All Products</Link>
