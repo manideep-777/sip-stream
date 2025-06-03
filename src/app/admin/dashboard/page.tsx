@@ -3,12 +3,10 @@
 
 import { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import Link from 'next/link';
 import { useAuth } from '@/context/AuthContext';
 import SectionTitle from '@/components/SectionTitle';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
-import { Loader2, ShieldCheck, PlusCircle, List, Users, ShoppingBag } from 'lucide-react';
+import { Loader2, ShieldCheck, Package, Settings, BarChart3 } from 'lucide-react';
 
 export default function AdminDashboardPage() {
   const { currentUser, isAdmin, loading: authLoading } = useAuth();
@@ -43,7 +41,7 @@ export default function AdminDashboardPage() {
         </CardHeader>
         <CardContent>
           <p className="text-muted-foreground">
-            This is the admin dashboard. From here, you can manage products, orders, and users.
+            This is the central hub for managing your SipStream store. Use the sidebar navigation to manage products, orders, users, and view analytics.
           </p>
         </CardContent>
       </Card>
@@ -52,45 +50,38 @@ export default function AdminDashboardPage() {
         <Card className="shadow-md hover:shadow-lg transition-shadow">
           <CardHeader>
             <CardTitle className="flex items-center text-primary">
-              <ShoppingBag className="mr-3 h-6 w-6 text-accent" /> Product Management
+              <Package className="mr-3 h-6 w-6 text-accent" /> Quick Stats
             </CardTitle>
-            <CardDescription>Add, edit, or remove coffee products.</CardDescription>
+            <CardDescription>Overview of your store's performance.</CardDescription>
           </CardHeader>
-          <CardContent className="flex flex-col gap-3">
-            <Button asChild variant="outline">
-              <Link href="/admin/products/add">
-                <PlusCircle className="mr-2 h-4 w-4" /> Add New Product
-              </Link>
-            </Button>
-            <Button asChild variant="outline">
-              <Link href="/admin/products">
-                <List className="mr-2 h-4 w-4" /> View All Products
-              </Link>
-            </Button>
+          <CardContent>
+            <p className="text-muted-foreground text-sm">Total Products: {/* TODO: Fetch count */}XX</p>
+            <p className="text-muted-foreground text-sm mt-1">Pending Orders: {/* TODO: Fetch count */}YY</p>
+            <p className="text-muted-foreground text-sm mt-1">Total Users: {/* TODO: Fetch count */}ZZ</p>
           </CardContent>
         </Card>
 
-        <Card className="shadow-md hover:shadow-lg transition-shadow opacity-50 cursor-not-allowed">
+        <Card className="shadow-md hover:shadow-lg transition-shadow opacity-70 cursor-not-allowed">
           <CardHeader>
             <CardTitle className="flex items-center text-primary">
-              <List className="mr-3 h-6 w-6 text-accent" /> Order Management
+              <BarChart3 className="mr-3 h-6 w-6 text-accent" /> Sales Analytics
             </CardTitle>
-            <CardDescription>View and manage customer orders. (Coming Soon)</CardDescription>
+            <CardDescription>View detailed sales reports. (Coming Soon)</CardDescription>
           </CardHeader>
           <CardContent>
-            <Button disabled variant="outline">View Orders</Button>
+            <p className="text-muted-foreground text-sm">Feature under development.</p>
           </CardContent>
         </Card>
-
-        <Card className="shadow-md hover:shadow-lg transition-shadow opacity-50 cursor-not-allowed">
+        
+        <Card className="shadow-md hover:shadow-lg transition-shadow opacity-70 cursor-not-allowed">
           <CardHeader>
             <CardTitle className="flex items-center text-primary">
-              <Users className="mr-3 h-6 w-6 text-accent" /> User Management
+              <Settings className="mr-3 h-6 w-6 text-accent" /> Store Settings
             </CardTitle>
-            <CardDescription>View and manage user accounts. (Coming Soon)</CardDescription>
+            <CardDescription>Configure store settings. (Coming Soon)</CardDescription>
           </CardHeader>
           <CardContent>
-            <Button disabled variant="outline">View Users</Button>
+             <p className="text-muted-foreground text-sm">Feature under development.</p>
           </CardContent>
         </Card>
       </div>
