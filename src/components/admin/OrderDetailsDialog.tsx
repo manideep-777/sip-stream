@@ -45,80 +45,82 @@ export default function OrderDetailsDialog({ order, isOpen, onOpenChange }: Orde
           </DialogDescription>
         </DialogHeader>
 
-        <ScrollArea className="flex-grow pr-6 -mr-6">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-4 py-4">
-            <div>
-              <p className="text-sm text-muted-foreground">Customer Email</p>
-              <p className="font-medium text-foreground">{order.userEmail || 'N/A'}</p>
+        <ScrollArea className="flex-grow"> {/* Removed pr-6 -mr-6 */}
+          <div> {/* Added a single wrapper div for all scrollable content */}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-4 pt-4"> {/* Changed py-4 to pt-4 */}
+              <div>
+                <p className="text-sm text-muted-foreground">Customer Email</p>
+                <p className="font-medium text-foreground">{order.userEmail || 'N/A'}</p>
+              </div>
+              <div>
+                <p className="text-sm text-muted-foreground">Date Placed</p>
+                <p className="font-medium text-foreground">{orderDate}</p>
+              </div>
+              <div>
+                <p className="text-sm text-muted-foreground">Payment Status</p>
+                <Badge
+                  variant={
+                    order.status === 'completed' ? 'default'
+                    : order.status === 'pending' ? 'secondary'
+                    : 'destructive'
+                  }
+                  className="capitalize"
+                >
+                  {order.status}
+                </Badge>
+              </div>
+              <div>
+                <p className="text-sm text-muted-foreground">Fulfillment Status</p>
+                <Badge
+                  variant={order.isCompleted ? 'default' : 'secondary'}
+                  className={order.isCompleted ? 'bg-green-500 hover:bg-green-600 text-white' : 'bg-yellow-500 hover:bg-yellow-600 text-yellow-foreground'}
+                >
+                  {order.isCompleted ? <CheckCircle className="mr-1 h-3 w-3" /> : <XCircle className="mr-1 h-3 w-3" />}
+                  {order.isCompleted ? 'Fulfilled' : 'Processing'}
+                </Badge>
+              </div>
             </div>
-            <div>
-              <p className="text-sm text-muted-foreground">Date Placed</p>
-              <p className="font-medium text-foreground">{orderDate}</p>
-            </div>
-            <div>
-              <p className="text-sm text-muted-foreground">Payment Status</p>
-              <Badge
-                variant={
-                  order.status === 'completed' ? 'default'
-                  : order.status === 'pending' ? 'secondary'
-                  : 'destructive'
-                }
-                className="capitalize"
-              >
-                {order.status}
-              </Badge>
-            </div>
-            <div>
-              <p className="text-sm text-muted-foreground">Fulfillment Status</p>
-              <Badge
-                variant={order.isCompleted ? 'default' : 'secondary'}
-                className={order.isCompleted ? 'bg-green-500 hover:bg-green-600 text-white' : 'bg-yellow-500 hover:bg-yellow-600 text-yellow-foreground'}
-              >
-                {order.isCompleted ? <CheckCircle className="mr-1 h-3 w-3" /> : <XCircle className="mr-1 h-3 w-3" />}
-                {order.isCompleted ? 'Fulfilled' : 'Processing'}
-              </Badge>
-            </div>
-          </div>
 
-          <Separator className="my-4" />
+            <Separator className="my-4" />
 
-          <h4 className="text-lg font-semibold text-primary mb-3">Items Ordered</h4>
-          <div className="space-y-3">
-            {order.items.map((item: OrderItem, index: number) => (
-              <div key={item.id + '-' + index} className="flex items-center gap-3 p-3 border rounded-md bg-muted/30">
-                {item.imageUrl && (
-                  <div className="relative w-16 h-16 shrink-0 rounded overflow-hidden border">
-                    <Image
-                      src={item.imageUrl}
-                      alt={item.name}
-                      fill
-                      sizes="64px"
-                      className="object-cover"
-                      data-ai-hint={item.imageHint || 'coffee product'}
-                    />
+            <h4 className="text-lg font-semibold text-primary mb-3">Items Ordered</h4>
+            <div className="space-y-3">
+              {order.items.map((item: OrderItem, index: number) => (
+                <div key={item.id + '-' + index} className="flex items-center gap-3 p-3 border rounded-md bg-muted/30">
+                  {item.imageUrl && (
+                    <div className="relative w-16 h-16 shrink-0 rounded overflow-hidden border">
+                      <Image
+                        src={item.imageUrl}
+                        alt={item.name}
+                        fill
+                        sizes="64px"
+                        className="object-cover"
+                        data-ai-hint={item.imageHint || 'coffee product'}
+                      />
+                    </div>
+                  )}
+                  <div className="flex-grow">
+                    <p className="font-semibold text-foreground">{item.name}</p>
+                    <p className="text-xs text-muted-foreground">
+                      Qty: {item.quantity} &times; ${item.price.toFixed(2)}
+                    </p>
                   </div>
-                )}
-                <div className="flex-grow">
-                  <p className="font-semibold text-foreground">{item.name}</p>
-                  <p className="text-xs text-muted-foreground">
-                    Qty: {item.quantity} &times; ${item.price.toFixed(2)}
+                  <p className="font-semibold text-primary text-sm">
+                    ${(item.price * item.quantity).toFixed(2)}
                   </p>
                 </div>
-                <p className="font-semibold text-primary text-sm">
-                  ${(item.price * item.quantity).toFixed(2)}
-                </p>
-              </div>
-            ))}
-          </div>
+              ))}
+            </div>
 
-          <Separator className="my-4" />
+            <Separator className="my-4" />
 
-          <div className="text-right">
-            <p className="text-sm text-muted-foreground">Subtotal: ${order.items.reduce((sum, item) => sum + item.price * item.quantity, 0).toFixed(2)}</p>
-            {/* Add other total calculations if needed, e.g. tax, shipping */}
-            <p className="text-lg font-bold text-primary mt-1">
-              Order Total: ${order.totalAmount.toFixed(2)}
-            </p>
+            <div className="text-right pb-4"> {/* Added pb-4 for spacing */}
+              <p className="text-sm text-muted-foreground">Subtotal: ${order.items.reduce((sum, item) => sum + item.price * item.quantity, 0).toFixed(2)}</p>
+              {/* Add other total calculations if needed, e.g. tax, shipping */}
+              <p className="text-lg font-bold text-primary mt-1">
+                Order Total: ${order.totalAmount.toFixed(2)}
+              </p>
+            </div>
           </div>
         </ScrollArea>
 
