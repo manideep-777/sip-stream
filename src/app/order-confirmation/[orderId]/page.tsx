@@ -12,11 +12,12 @@ import { Card, CardContent, CardHeader, CardTitle, CardFooter } from '@/componen
 import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
-import { Loader2, AlertCircle, ArrowLeft, ShoppingBag, RotateCcw } from 'lucide-react';
+import { Loader2, AlertCircle, ArrowLeft, ShoppingBag, RotateCcw, CheckCircle, XCircle } from 'lucide-react';
 import { format } from 'date-fns';
 import { useCart } from '@/context/CartContext';
 import type { Product } from '@/lib/mockData';
 import { useToast } from '@/hooks/use-toast';
+import { Badge } from '@/components/ui/badge';
 
 type FetchedOrder = StoredOrderData & { id: string };
 
@@ -155,6 +156,29 @@ export default function OrderConfirmationPage() {
           {order.userEmail && (
             <p className="text-muted-foreground">Email: <span className="font-semibold text-foreground">{order.userEmail}</span></p>
           )}
+          <div className="flex items-center gap-2 mt-2">
+            <p className="text-muted-foreground">Payment Status:</p>
+            <Badge 
+                variant={
+                    order.status === 'completed' ? 'default' 
+                    : order.status === 'pending' ? 'secondary' 
+                    : 'destructive'
+                }
+                className="capitalize text-xs"
+            >
+                {order.status}
+            </Badge>
+          </div>
+          <div className="flex items-center gap-2 mt-1">
+            <p className="text-muted-foreground">Fulfillment Status:</p>
+            <Badge
+                variant={order.isCompleted ? 'default' : 'secondary'}
+                className={`text-xs ${order.isCompleted ? 'bg-green-500 hover:bg-green-600' : 'bg-yellow-500 hover:bg-yellow-600'}`}
+            >
+                {order.isCompleted ? <CheckCircle className="mr-1 h-3 w-3"/> : <XCircle className="mr-1 h-3 w-3"/>}
+                {order.isCompleted ? 'Fulfilled' : 'Processing'}
+            </Badge>
+          </div>
         </CardHeader>
         <CardContent>
           <h3 className="text-xl font-semibold text-primary mb-4">Order Summary</h3>
@@ -215,3 +239,4 @@ export default function OrderConfirmationPage() {
     </div>
   );
 }
+
