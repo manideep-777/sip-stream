@@ -22,6 +22,7 @@ import { Button } from '@/components/ui/button';
 import { Loader2, ListOrdered, AlertCircle, Eye, ArrowLeft, Inbox, CheckCircle, XCircle, PackageCheck } from 'lucide-react';
 import { format } from 'date-fns';
 import { useToast } from '@/hooks/use-toast';
+import OrderDetailsDialog from '@/components/admin/OrderDetailsDialog'; // Import the dialog
 
 export default function AdminOrdersPage() {
   const { currentUser, isAdmin, loading: authLoading } = useAuth();
@@ -32,6 +33,9 @@ export default function AdminOrdersPage() {
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [updatingOrderId, setUpdatingOrderId] = useState<string | null>(null);
+
+  const [selectedOrderForDialog, setSelectedOrderForDialog] = useState<StoredOrderWithId | null>(null);
+  const [isOrderDialogOpen, setIsOrderDialogOpen] = useState(false);
 
   useEffect(() => {
     if (!authLoading) {
@@ -86,6 +90,11 @@ export default function AdminOrdersPage() {
     } finally {
       setUpdatingOrderId(null);
     }
+  };
+
+  const handleViewOrderDetails = (order: StoredOrderWithId) => {
+    setSelectedOrderForDialog(order);
+    setIsOrderDialogOpen(true);
   };
 
   if (authLoading || (!currentUser && !authLoading) || (!isAdmin && !authLoading)) {
@@ -189,10 +198,8 @@ export default function AdminOrdersPage() {
                         </Badge>
                       </TableCell>
                       <TableCell className="text-right space-x-2">
-                        <Button variant="outline" size="sm" asChild>
-                          <Link href={`/order-confirmation/${order.id}`}>
+                        <Button variant="outline" size="sm" onClick={() => handleViewOrderDetails(order)}>
                             <Eye className="mr-2 h-4 w-4" /> View
-                          </Link>
                         </Button>
                         {!order.isCompleted && (
                           <Button 
@@ -224,6 +231,11 @@ export default function AdminOrdersPage() {
             </CardFooter>
         )}
       </Card>
+      <OrderDetailsDialog 
+        order={selectedOrderForDialog}
+        isOpen={isOrderDialogOpen}
+        onOpenChange={setIsOrderDialogOpen}
+      />
     </div>
   );
 }
