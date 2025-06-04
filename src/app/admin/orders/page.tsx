@@ -97,8 +97,6 @@ export default function AdminOrdersPage() {
     );
   }
 
-  const pendingOrders = allOrders.filter(order => !order.isCompleted);
-
   return (
     <div className="max-w-5xl mx-auto">
       <div className="mb-6 flex flex-col sm:flex-row justify-between items-center gap-4">
@@ -108,7 +106,7 @@ export default function AdminOrdersPage() {
             Back to Dashboard
           </Link>
         </Button>
-        <SectionTitle className="mb-0 text-center sm:text-left">Pending Customer Orders</SectionTitle>
+        <SectionTitle className="mb-0 text-center sm:text-left">Manage Customer Orders</SectionTitle>
         <div className="w-auto sm:w-[170px]"></div> 
       </div>
       
@@ -116,9 +114,9 @@ export default function AdminOrdersPage() {
         <CardHeader>
           <CardTitle className="font-headline text-2xl text-primary flex items-center">
             <ListOrdered className="mr-3 h-6 w-6 text-accent" />
-            Pending Orders
+            All Customer Orders
           </CardTitle>
-          <CardDescription>View and manage orders that are awaiting fulfillment.</CardDescription>
+          <CardDescription>View and manage all customer orders placed in the store.</CardDescription>
         </CardHeader>
         <CardContent>
           {isLoading && (
@@ -138,15 +136,15 @@ export default function AdminOrdersPage() {
             </div>
           )}
 
-          {!isLoading && !error && pendingOrders.length === 0 && (
+          {!isLoading && !error && allOrders.length === 0 && (
             <div className="text-center py-12 text-muted-foreground bg-card/30 shadow-sm rounded-lg">
               <Inbox className="mx-auto h-16 w-16 mb-4 text-primary" />
-              <h3 className="text-xl font-semibold mb-2">No Pending Orders</h3>
-              <p>All orders are currently fulfilled, or there are no orders yet.</p>
+              <h3 className="text-xl font-semibold mb-2">No Orders Found</h3>
+              <p>There are no orders in the system yet.</p>
             </div>
           )}
 
-          {!isLoading && !error && pendingOrders.length > 0 && (
+          {!isLoading && !error && allOrders.length > 0 && (
             <div className="rounded-lg border overflow-x-auto">
               <Table>
                 <TableHeader>
@@ -161,8 +159,8 @@ export default function AdminOrdersPage() {
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {pendingOrders.map((order) => (
-                    <TableRow key={order.id}>
+                  {allOrders.map((order) => (
+                    <TableRow key={order.id} className={order.isCompleted ? 'bg-green-500/5 hover:bg-green-500/10' : 'hover:bg-muted/50'}>
                       <TableCell className="font-medium truncate max-w-[100px]">{order.id}</TableCell>
                       <TableCell>{order.userEmail || 'N/A'}</TableCell>
                       <TableCell>
@@ -184,7 +182,7 @@ export default function AdminOrdersPage() {
                       <TableCell className="text-center">
                         <Badge
                           variant={order.isCompleted ? 'default' : 'secondary'}
-                          className={order.isCompleted ? 'bg-green-500 hover:bg-green-600' : 'bg-yellow-500 hover:bg-yellow-600'}
+                          className={order.isCompleted ? 'bg-green-500 hover:bg-green-600 text-white' : 'bg-yellow-500 hover:bg-yellow-600 text-yellow-foreground'}
                         >
                           {order.isCompleted ? <CheckCircle className="mr-1 h-3 w-3"/> : <XCircle className="mr-1 h-3 w-3"/>}
                           {order.isCompleted ? 'Yes' : 'No'}
@@ -220,9 +218,9 @@ export default function AdminOrdersPage() {
             </div>
           )}
         </CardContent>
-        {pendingOrders.length > 0 && (
+        {allOrders.length > 0 && (
             <CardFooter className="text-sm text-muted-foreground pt-4 border-t">
-                Displaying {pendingOrders.length} pending order(s).
+                Displaying {allOrders.length} order(s).
             </CardFooter>
         )}
       </Card>
