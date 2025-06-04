@@ -19,7 +19,7 @@ import {
 } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Loader2, ListOrdered, AlertCircle, Eye, ArrowLeft, Inbox } from 'lucide-react';
+import { Loader2, ListOrdered, AlertCircle, Eye, ArrowLeft, Inbox, CheckCircle, XCircle } from 'lucide-react';
 import { format } from 'date-fns';
 import { useToast } from '@/hooks/use-toast';
 
@@ -129,6 +129,7 @@ export default function AdminOrdersPage() {
                     <TableHead>Date</TableHead>
                     <TableHead className="text-right">Total</TableHead>
                     <TableHead className="text-center">Status</TableHead>
+                    <TableHead className="text-center">Fulfilled</TableHead>
                     <TableHead className="text-right">Actions</TableHead>
                   </TableRow>
                 </TableHeader>
@@ -153,13 +154,22 @@ export default function AdminOrdersPage() {
                           {order.status}
                         </Badge>
                       </TableCell>
+                      <TableCell className="text-center">
+                        <Badge
+                          variant={order.isCompleted ? 'default' : 'secondary'}
+                          className={order.isCompleted ? 'bg-green-500 hover:bg-green-600' : 'bg-yellow-500 hover:bg-yellow-600'}
+                        >
+                          {order.isCompleted ? <CheckCircle className="mr-1 h-3 w-3"/> : <XCircle className="mr-1 h-3 w-3"/>}
+                          {order.isCompleted ? 'Yes' : 'No'}
+                        </Badge>
+                      </TableCell>
                       <TableCell className="text-right">
                         <Button variant="outline" size="sm" asChild>
                           <Link href={`/order-confirmation/${order.id}`}>
                             <Eye className="mr-2 h-4 w-4" /> View
                           </Link>
                         </Button>
-                        {/* TODO: Add more actions like "Update Status" */}
+                        {/* TODO: Add more actions like "Update Status", "Mark as Fulfilled" */}
                       </TableCell>
                     </TableRow>
                   ))}
@@ -177,3 +187,5 @@ export default function AdminOrdersPage() {
     </div>
   );
 }
+
+    

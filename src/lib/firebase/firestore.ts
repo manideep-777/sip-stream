@@ -18,6 +18,7 @@ export interface StoredOrderData {
   totalAmount: number;
   status: 'completed' | 'pending' | 'failed';
   createdAt: Timestamp; // Firestore Timestamp object on read
+  isCompleted: boolean; // Tracks if the order fulfillment is complete
 }
 export type StoredOrderWithId = StoredOrderData & { id: string };
 
@@ -60,7 +61,7 @@ export interface ProductWithId extends ProductDataForFirestore {
 export const saveOrder = async (db: Firestore, orderDataToSave: OrderToSave): Promise<string> => {
   try {
     const docRef = await addDoc(collection(db, 'orders'), {
-      ...orderDataToSave,
+      ...orderDataToSave, // isCompleted will be part of orderDataToSave
       createdAt: serverTimestamp() as FieldValue,
     });
     return docRef.id;
@@ -93,6 +94,7 @@ export const getOrderById = async (db: Firestore, orderId: string): Promise<Stor
         totalAmount: data.totalAmount,
         status: data.status,
         createdAt: data.createdAt as Timestamp,
+        isCompleted: data.isCompleted ?? false, // Default to false if not present
       } as StoredOrderWithId;
     } else {
       console.log('No such order!');
@@ -127,6 +129,7 @@ export const getRecentOrdersByUser = async (db: Firestore, userId: string, limit
         totalAmount: data.totalAmount,
         status: data.status,
         createdAt: data.createdAt as Timestamp,
+        isCompleted: data.isCompleted ?? false, // Default to false if not present
        } as StoredOrderWithId);
     });
     return orders;
@@ -158,6 +161,7 @@ export const getAllOrdersByUser = async (db: Firestore, userId: string): Promise
         totalAmount: data.totalAmount,
         status: data.status,
         createdAt: data.createdAt as Timestamp,
+        isCompleted: data.isCompleted ?? false, // Default to false if not present
        } as StoredOrderWithId);
     });
     return orders;
@@ -185,10 +189,11 @@ export const getAllOrdersAdmin = async (db: Firestore): Promise<StoredOrderWithI
         totalAmount: data.totalAmount,
         status: data.status,
         createdAt: data.createdAt as Timestamp,
+        isCompleted: data.isCompleted ?? false, // Default to false if not present
       } as StoredOrderWithId);
     });
     return orders;
-  } catch (error) {
+  } catch (error: any) {
     console.error('Error fetching all orders for admin:', error);
     throw new Error(`Could not fetch all orders. Details: ${(error as Error).message}`);
   }
@@ -335,3 +340,5 @@ export const coffeeTypes = Object.freeze(['beans', 'grounds', 'pods'] as const);
 export const roastLevels = Object.freeze(['light', 'medium', 'dark'] as const);
 export type CoffeeType = typeof coffeeTypes[number];
 export type RoastLevel = typeof roastLevels[number];
+
+    

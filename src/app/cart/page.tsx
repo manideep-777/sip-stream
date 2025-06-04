@@ -108,7 +108,8 @@ export default function CartPage() {
         userEmail: currentUser.email,
         items: orderItems,
         totalAmount: getCartTotal(),
-        status: 'completed',
+        status: 'completed', // Assuming 'completed' status means payment successful, order placed
+        isCompleted: false, // Fulfillment status, false by default on creation
       };
 
       const orderId = await saveOrder(db, orderDataPayload);
@@ -296,3 +297,5 @@ export default function CartPage() {
     </div>
   );
 }
+
+    
