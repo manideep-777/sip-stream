@@ -45,9 +45,10 @@ export default function OrderDetailsDialog({ order, isOpen, onOpenChange }: Orde
           </DialogDescription>
         </DialogHeader>
 
-        <ScrollArea className="flex-grow min-h-0">
-          <div className="h-full"> {/* Added h-full here */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-4 pt-4">
+        <ScrollArea className="flex-grow min-h-0"> {/* min-h-0 is crucial for flex-grow in scrollable context */}
+          {/* This div wraps all scrollable content. Removed h-full, added p-4 for spacing. */}
+          <div className="p-4"> 
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-4">
               <div>
                 <p className="text-sm text-muted-foreground">Customer Email</p>
                 <p className="font-medium text-foreground">{order.userEmail || 'N/A'}</p>
@@ -114,7 +115,7 @@ export default function OrderDetailsDialog({ order, isOpen, onOpenChange }: Orde
 
             <Separator className="my-4" />
 
-            <div className="text-right pb-4">
+            <div className="text-right">
               <p className="text-sm text-muted-foreground">Subtotal: ${order.items.reduce((sum, item) => sum + item.price * item.quantity, 0).toFixed(2)}</p>
               {/* Add other total calculations if needed, e.g. tax, shipping */}
               <p className="text-lg font-bold text-primary mt-1">
