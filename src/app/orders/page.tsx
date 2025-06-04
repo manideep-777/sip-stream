@@ -11,7 +11,7 @@ import SectionTitle from '@/components/SectionTitle';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { Loader2, AlertCircle, ShoppingBag, ArrowRight, ListOrdered, UserCircle } from 'lucide-react';
+import { Loader2, AlertCircle, ShoppingBag, ArrowRight, ListOrdered, UserCircle, CheckCircle, XCircle } from 'lucide-react';
 import { format } from 'date-fns';
 
 export default function OrdersPage() {
@@ -110,11 +110,27 @@ export default function OrdersPage() {
           {orders.map((order) => (
             <Card key={order.id} className="shadow-lg overflow-hidden hover:shadow-xl transition-shadow duration-300">
               <CardHeader className="bg-card/50">
-                <CardTitle className="font-headline text-xl text-primary flex justify-between items-center">
+                <CardTitle className="font-headline text-xl text-primary flex flex-col sm:flex-row justify-between items-start sm:items-center">
                   <span>Order ID: {order.id}</span>
-                   <Badge variant={order.status === 'completed' ? 'default' : 'secondary'} className="capitalize">
-                    {order.status}
-                  </Badge>
+                  <div className="flex flex-col sm:flex-row sm:items-center gap-2 mt-2 sm:mt-0">
+                    <Badge 
+                        variant={
+                            order.status === 'completed' ? 'default' 
+                            : order.status === 'pending' ? 'secondary' 
+                            : 'destructive'
+                        }
+                        className="capitalize text-xs"
+                    >
+                        Payment: {order.status}
+                    </Badge>
+                    <Badge
+                        variant={order.isCompleted ? 'default' : 'secondary'}
+                        className={`text-xs ${order.isCompleted ? 'bg-green-500 hover:bg-green-600' : 'bg-yellow-500 hover:bg-yellow-600'}`}
+                    >
+                        {order.isCompleted ? <CheckCircle className="mr-1 h-3 w-3"/> : <XCircle className="mr-1 h-3 w-3"/>}
+                        {order.isCompleted ? 'Fulfilled' : 'Processing'}
+                    </Badge>
+                  </div>
                 </CardTitle>
                 <CardDescription>
                   Placed on: {order.createdAt ? format(order.createdAt.toDate(), 'PPP p') : 'Date not available'}
