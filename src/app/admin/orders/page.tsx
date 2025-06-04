@@ -6,7 +6,7 @@ import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { useAuth } from '@/context/AuthContext';
 import { db } from '@/lib/firebase/config';
-import { getAllOrdersAdmin, type StoredOrderWithId } from '@/lib/firebase/firestore';
+import { getAllOrdersAdmin, markOrderAsCompleted, type StoredOrderWithId } from '@/lib/firebase/firestore';
 import SectionTitle from '@/components/SectionTitle';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from '@/components/ui/card';
 import {
@@ -19,7 +19,7 @@ import {
 } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Loader2, ListOrdered, AlertCircle, Eye, ArrowLeft, Inbox, CheckCircle, XCircle } from 'lucide-react';
+import { Loader2, ListOrdered, AlertCircle, Eye, ArrowLeft, Inbox, CheckCircle, XCircle, PackageCheck } from 'lucide-react';
 import { format } from 'date-fns';
 import { useToast } from '@/hooks/use-toast';
 
@@ -28,9 +28,10 @@ export default function AdminOrdersPage() {
   const router = useRouter();
   const { toast } = useToast();
 
-  const [orders, setOrders] = useState<StoredOrderWithId[]>([]);
+  const [allOrders, setAllOrders] = useState<StoredOrderWithId[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [updatingOrderId, setUpdatingOrderId] = useState<string | null>(null);
 
   useEffect(() => {
     if (!authLoading) {
@@ -48,7 +49,7 @@ export default function AdminOrdersPage() {
     setError(null);
     try {
       const fetchedOrders = await getAllOrdersAdmin(db);
-      setOrders(fetchedOrders);
+      setAllOrders(fetchedOrders);
     } catch (err: any) {
       console.error('Error fetching all orders for admin:', err);
       setError(err.message || 'Failed to load orders.');
@@ -62,6 +63,31 @@ export default function AdminOrdersPage() {
     }
   };
 
+  const handleMarkAsCompleted = async (orderId: string) => {
+    setUpdatingOrderId(orderId);
+    try {
+      await markOrderAsCompleted(db, orderId);
+      setAllOrders(prevOrders => 
+        prevOrders.map(o => 
+          o.id === orderId ? { ...o, isCompleted: true } : o
+        )
+      );
+      toast({
+        title: 'Order Updated',
+        description: `Order ${orderId} marked as completed.`,
+      });
+    } catch (err: any) {
+      console.error('Error marking order as completed:', err);
+      toast({
+        title: 'Update Failed',
+        description: err.message || 'Could not mark order as completed.',
+        variant: 'destructive',
+      });
+    } finally {
+      setUpdatingOrderId(null);
+    }
+  };
+
   if (authLoading || (!currentUser && !authLoading) || (!isAdmin && !authLoading)) {
     return (
       <div className="flex flex-col items-center justify-center min-h-[calc(100vh-200px)]">
@@ -70,6 +96,8 @@ export default function AdminOrdersPage() {
       </div>
     );
   }
+
+  const pendingOrders = allOrders.filter(order => !order.isCompleted);
 
   return (
     <div className="max-w-5xl mx-auto">
@@ -80,8 +108,7 @@ export default function AdminOrdersPage() {
             Back to Dashboard
           </Link>
         </Button>
-        <SectionTitle className="mb-0 text-center sm:text-left">Order Management</SectionTitle>
-        {/* Placeholder for potential future actions like "Create Order" */}
+        <SectionTitle className="mb-0 text-center sm:text-left">Pending Customer Orders</SectionTitle>
         <div className="w-auto sm:w-[170px]"></div> 
       </div>
       
@@ -89,9 +116,9 @@ export default function AdminOrdersPage() {
         <CardHeader>
           <CardTitle className="font-headline text-2xl text-primary flex items-center">
             <ListOrdered className="mr-3 h-6 w-6 text-accent" />
-            All Customer Orders
+            Pending Orders
           </CardTitle>
-          <CardDescription>View and manage all customer orders placed in the store.</CardDescription>
+          <CardDescription>View and manage orders that are awaiting fulfillment.</CardDescription>
         </CardHeader>
         <CardContent>
           {isLoading && (
@@ -111,15 +138,15 @@ export default function AdminOrdersPage() {
             </div>
           )}
 
-          {!isLoading && !error && orders.length === 0 && (
+          {!isLoading && !error && pendingOrders.length === 0 && (
             <div className="text-center py-12 text-muted-foreground bg-card/30 shadow-sm rounded-lg">
               <Inbox className="mx-auto h-16 w-16 mb-4 text-primary" />
-              <h3 className="text-xl font-semibold mb-2">No Orders Found</h3>
-              <p>There are currently no orders in the system.</p>
+              <h3 className="text-xl font-semibold mb-2">No Pending Orders</h3>
+              <p>All orders are currently fulfilled, or there are no orders yet.</p>
             </div>
           )}
 
-          {!isLoading && !error && orders.length > 0 && (
+          {!isLoading && !error && pendingOrders.length > 0 && (
             <div className="rounded-lg border overflow-x-auto">
               <Table>
                 <TableHeader>
@@ -128,13 +155,13 @@ export default function AdminOrdersPage() {
                     <TableHead>Customer</TableHead>
                     <TableHead>Date</TableHead>
                     <TableHead className="text-right">Total</TableHead>
-                    <TableHead className="text-center">Status</TableHead>
+                    <TableHead className="text-center">Payment</TableHead>
                     <TableHead className="text-center">Fulfilled</TableHead>
                     <TableHead className="text-right">Actions</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {orders.map((order) => (
+                  {pendingOrders.map((order) => (
                     <TableRow key={order.id}>
                       <TableCell className="font-medium truncate max-w-[100px]">{order.id}</TableCell>
                       <TableCell>{order.userEmail || 'N/A'}</TableCell>
@@ -163,13 +190,28 @@ export default function AdminOrdersPage() {
                           {order.isCompleted ? 'Yes' : 'No'}
                         </Badge>
                       </TableCell>
-                      <TableCell className="text-right">
+                      <TableCell className="text-right space-x-2">
                         <Button variant="outline" size="sm" asChild>
                           <Link href={`/order-confirmation/${order.id}`}>
                             <Eye className="mr-2 h-4 w-4" /> View
                           </Link>
                         </Button>
-                        {/* TODO: Add more actions like "Update Status", "Mark as Fulfilled" */}
+                        {!order.isCompleted && (
+                          <Button 
+                            variant="default" 
+                            size="sm" 
+                            onClick={() => handleMarkAsCompleted(order.id)}
+                            disabled={updatingOrderId === order.id}
+                            className="bg-accent text-accent-foreground hover:bg-accent/90"
+                          >
+                            {updatingOrderId === order.id ? (
+                              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                            ) : (
+                              <PackageCheck className="mr-2 h-4 w-4" />
+                            )}
+                            Mark Completed
+                          </Button>
+                        )}
                       </TableCell>
                     </TableRow>
                   ))}
@@ -178,14 +220,12 @@ export default function AdminOrdersPage() {
             </div>
           )}
         </CardContent>
-        {orders.length > 0 && (
+        {pendingOrders.length > 0 && (
             <CardFooter className="text-sm text-muted-foreground pt-4 border-t">
-                Displaying {orders.length} order(s).
+                Displaying {pendingOrders.length} pending order(s).
             </CardFooter>
         )}
       </Card>
     </div>
   );
 }
-
-    

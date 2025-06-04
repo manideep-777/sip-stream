@@ -199,6 +199,20 @@ export const getAllOrdersAdmin = async (db: Firestore): Promise<StoredOrderWithI
   }
 };
 
+// Function to mark an order as completed
+export const markOrderAsCompleted = async (db: Firestore, orderId: string): Promise<void> => {
+  try {
+    const orderRef = doc(db, 'orders', orderId);
+    await updateDoc(orderRef, {
+      isCompleted: true,
+      updatedAt: serverTimestamp() as FieldValue, // Optional: track when it was marked completed
+    });
+  } catch (error: any) {
+    console.error('Error marking order as completed in Firestore: ', error);
+    throw new Error(`Could not mark order ${orderId} as completed. Details: ${error.message}`);
+  }
+};
+
 
 // Function to save or update a user's profile
 export const saveUserProfile = async (db: Firestore, userId: string, profileData: Partial<UserProfile>): Promise<void> => {
@@ -340,5 +354,3 @@ export const coffeeTypes = Object.freeze(['beans', 'grounds', 'pods'] as const);
 export const roastLevels = Object.freeze(['light', 'medium', 'dark'] as const);
 export type CoffeeType = typeof coffeeTypes[number];
 export type RoastLevel = typeof roastLevels[number];
-
-    
