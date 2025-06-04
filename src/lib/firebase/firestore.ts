@@ -167,6 +167,34 @@ export const getAllOrdersByUser = async (db: Firestore, userId: string): Promise
   }
 };
 
+// Function to fetch all orders for admin view
+export const getAllOrdersAdmin = async (db: Firestore): Promise<StoredOrderWithId[]> => {
+  try {
+    const ordersRef = collection(db, 'orders');
+    const q = query(ordersRef, orderBy('createdAt', 'desc'));
+
+    const querySnapshot = await getDocs(q);
+    const orders: StoredOrderWithId[] = [];
+    querySnapshot.forEach((docSnap) => {
+      const data = docSnap.data() as DocumentData;
+      orders.push({
+        id: docSnap.id,
+        userId: data.userId,
+        userEmail: data.userEmail,
+        items: data.items as OrderItem[],
+        totalAmount: data.totalAmount,
+        status: data.status,
+        createdAt: data.createdAt as Timestamp,
+      } as StoredOrderWithId);
+    });
+    return orders;
+  } catch (error) {
+    console.error('Error fetching all orders for admin:', error);
+    throw new Error(`Could not fetch all orders. Details: ${(error as Error).message}`);
+  }
+};
+
+
 // Function to save or update a user's profile
 export const saveUserProfile = async (db: Firestore, userId: string, profileData: Partial<UserProfile>): Promise<void> => {
   try {

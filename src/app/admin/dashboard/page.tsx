@@ -73,15 +73,15 @@ export default function AdminDashboardPage() {
         </Card>
 
         {/* Order Management Card */}
-        <Card className="shadow-md hover:shadow-lg transition-shadow opacity-70 cursor-not-allowed">
+        <Card className="shadow-md hover:shadow-lg transition-shadow">
           <CardHeader>
             <CardTitle className="flex items-center text-primary">
               <ListOrdered className="mr-3 h-6 w-6 text-accent" /> Order Management
             </CardTitle>
-            <CardDescription>View and manage customer orders. (Coming Soon)</CardDescription>
+            <CardDescription>View and manage customer orders.</CardDescription>
           </CardHeader>
           <CardContent>
-            <Button asChild variant="outline" className="w-full" disabled>
+            <Button asChild variant="outline" className="w-full">
               <Link href="/admin/orders">
                 <Eye className="mr-2 h-4 w-4" /> View Orders
               </Link>
