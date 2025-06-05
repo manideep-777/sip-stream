@@ -34,7 +34,11 @@ export interface UserProfile {
   phoneNumber?: string;
   address?: string;
   isAdmin?: boolean;
+  createdAt?: Timestamp; // Added for potential user listing sorting
 }
+
+export type UserProfileWithId = UserProfile & { id: string };
+
 
 // Product data structure for saving/updating to Firestore (without id, popularity defaults to 0)
 export interface ProductDataForFirestore {
@@ -218,10 +222,25 @@ export const markOrderAsCompleted = async (db: Firestore, orderId: string): Prom
 export const saveUserProfile = async (db: Firestore, userId: string, profileData: Partial<UserProfile>): Promise<void> => {
   try {
     const userProfileRef = doc(db, 'users', userId);
-    const dataToSave: Partial<UserProfile> & { email?: string } = { ...profileData };
+    // Ensure createdAt is only set on initial creation, not overwritten.
+    // Firestore's setDoc with merge:true will create if not exists, or update.
+    const dataToSave: Partial<UserProfile> & { email?: string; updatedAt?: FieldValue; createdAt?: FieldValue } = {
+       ...profileData,
+       updatedAt: serverTimestamp()
+    };
     if (profileData.email) {
       dataToSave.email = profileData.email;
     }
+    
+    const docSnap = await getDoc(userProfileRef);
+    if (!docSnap.exists()) {
+        dataToSave.createdAt = serverTimestamp();
+        if (typeof dataToSave.isAdmin === 'undefined') {
+            dataToSave.isAdmin = false; // Default isAdmin to false on new user profile creation
+        }
+    }
+
+
     await setDoc(userProfileRef, dataToSave, { merge: true });
   } catch (error: any) {
     console.error('Error saving user profile to Firestore: ', error);
@@ -235,16 +254,63 @@ export const getUserProfile = async (db: Firestore, userId: string): Promise<Use
     const userProfileRef = doc(db, 'users', userId);
     const docSnap = await getDoc(userProfileRef);
     if (docSnap.exists()) {
-      return docSnap.data() as UserProfile;
+      const data = docSnap.data() as UserProfile;
+      return {
+        ...data,
+        isAdmin: data.isAdmin ?? false // Default isAdmin to false if not present
+      };
     }
+    // If profile doesn't exist, create a default one
+    const defaultProfile: UserProfile = { isAdmin: false, createdAt: Timestamp.now() };
+    // We might not want to save it here automatically, but ensure the calling code gets a non-null profile
+    // or handle it by returning null and letting the caller create it.
+    // For now, returning null if not exists. saveUserProfile will handle creation.
     return null;
   } catch (error: any) {
     console.error(`Error fetching user profile for ${userId} from Firestore: `, error);
-    // Re-throw the error if you want calling code to handle it,
-    // or handle it here (e.g., return a default profile or specific error object)
     throw error;
   }
 };
+
+// Function to fetch all users for admin view
+export const getAllUsersAdmin = async (db: Firestore): Promise<UserProfileWithId[]> => {
+  try {
+    const usersRef = collection(db, 'users');
+    const q = query(usersRef, orderBy('email', 'asc')); // Order by email or createdAt
+    const querySnapshot = await getDocs(q);
+    const users: UserProfileWithId[] = [];
+    querySnapshot.forEach((docSnap) => {
+      const data = docSnap.data() as UserProfile;
+      users.push({
+        id: docSnap.id,
+        email: data.email,
+        phoneNumber: data.phoneNumber,
+        address: data.address,
+        isAdmin: data.isAdmin ?? false, // Default to false if not present
+        createdAt: data.createdAt,
+      });
+    });
+    return users;
+  } catch (error: any) {
+    console.error('Error fetching all users for admin:', error);
+    throw new Error(`Could not fetch all users. Details: ${(error as Error).message}`);
+  }
+};
+
+// Function to toggle a user's admin status
+export const toggleUserAdminStatus = async (db: Firestore, userId: string, currentIsAdmin: boolean): Promise<void> => {
+  try {
+    const userRef = doc(db, 'users', userId);
+    await updateDoc(userRef, {
+      isAdmin: !currentIsAdmin,
+      updatedAt: serverTimestamp() as FieldValue,
+    });
+  } catch (error: any) {
+    console.error('Error toggling admin status in Firestore: ', error);
+    throw new Error(`Could not toggle admin status for user ${userId}. Details: ${error.message}`);
+  }
+};
+
 
 // Function to add a new product
 export const addProduct = async (db: Firestore, productData: ProductDataForFirestore): Promise<string> => {
@@ -354,3 +420,4 @@ export const coffeeTypes = Object.freeze(['beans', 'grounds', 'pods'] as const);
 export const roastLevels = Object.freeze(['light', 'medium', 'dark'] as const);
 export type CoffeeType = typeof coffeeTypes[number];
 export type RoastLevel = typeof roastLevels[number];
+

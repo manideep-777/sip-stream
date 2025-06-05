@@ -10,8 +10,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/com
 import { Button } from '@/components/ui/button';
 import { Loader2, ShieldCheck, Package, Settings, BarChart3, ListOrdered, Users, PlusCircle, Eye, AlertCircle } from 'lucide-react';
 import { db } from '@/lib/firebase/config';
-import { getAllProducts } from '@/lib/firebase/firestore';
-import { getAllOrdersAdmin } from '@/lib/firebase/firestore'; // Assuming this exists for order count
+import { getAllProducts, getAllOrdersAdmin, getAllUsersAdmin } from '@/lib/firebase/firestore';
 
 export default function AdminDashboardPage() {
   const { currentUser, isAdmin, loading: authLoading } = useAuth();
@@ -19,7 +18,7 @@ export default function AdminDashboardPage() {
 
   const [productCount, setProductCount] = useState<number | null>(null);
   const [orderCount, setOrderCount] = useState<number | null>(null);
-  // const [userCount, setUserCount] = useState<number | null>(null); // For future user count
+  const [userCount, setUserCount] = useState<number | null>(null);
 
   const [loadingCounts, setLoadingCounts] = useState({ products: true, orders: true, users: true });
   const [errorCounts, setErrorCounts] = useState({ products: false, orders: false, users: false });
@@ -30,7 +29,6 @@ export default function AdminDashboardPage() {
       if (!currentUser || !isAdmin) {
         router.replace('/admin/login');
       } else {
-        // Fetch product count
         const fetchProductCount = async () => {
           try {
             const products = await getAllProducts(db);
@@ -38,13 +36,12 @@ export default function AdminDashboardPage() {
           } catch (error) {
             console.error("Error fetching product count:", error);
             setErrorCounts(prev => ({ ...prev, products: true }));
-            setProductCount(0); // Or keep null to show error indicator
+            setProductCount(0);
           } finally {
             setLoadingCounts(prev => ({ ...prev, products: false }));
           }
         };
 
-        // Fetch order count
         const fetchOrderCount = async () => {
           try {
             const orders = await getAllOrdersAdmin(db);
@@ -58,13 +55,22 @@ export default function AdminDashboardPage() {
           }
         };
         
-        // TODO: Fetch user count when available
-        // const fetchUserCount = async () => { ... setLoadingCounts(prev => ({ ...prev, users: false })); };
+        const fetchUserCount = async () => {
+          try {
+            const users = await getAllUsersAdmin(db);
+            setUserCount(users.length);
+          } catch (error) {
+            console.error("Error fetching user count:", error);
+            setErrorCounts(prev => ({...prev, users: true}));
+            setUserCount(0);
+          } finally {
+            setLoadingCounts(prev => ({ ...prev, users: false }));
+          }
+        };
 
         fetchProductCount();
         fetchOrderCount();
-        // fetchUserCount(); // Call when implemented
-        setLoadingCounts(prev => ({ ...prev, users: false })); // Placeholder for users
+        fetchUserCount();
       }
     }
   }, [currentUser, isAdmin, authLoading, router]);
@@ -148,20 +154,25 @@ export default function AdminDashboardPage() {
         </Card>
 
         {/* User Management Card */}
-         <Card className="shadow-md hover:shadow-lg transition-shadow opacity-70 cursor-not-allowed">
+         <Card className="shadow-md hover:shadow-lg transition-shadow">
           <CardHeader>
             <CardTitle className="flex items-center text-primary">
               <Users className="mr-3 h-6 w-6 text-accent" /> User Management
             </CardTitle>
-            <CardDescription>Manage registered users. (Coming Soon)</CardDescription>
+            <CardDescription>Manage registered users.</CardDescription>
           </CardHeader>
-          <CardContent>
-             <Button asChild variant="outline" className="w-full" disabled>
+          <CardContent className="space-y-3">
+             <Button asChild variant="outline" className="w-full">
               <Link href="/admin/users">
                 <Eye className="mr-2 h-4 w-4" /> View Users
               </Link>
             </Button>
-             <p className="text-muted-foreground text-sm mt-2 pt-2 border-t border-border">Total Users: ZZ</p>
+             <p className="text-muted-foreground text-sm mt-2 pt-2 border-t border-border">
+                Total Users: {' '}
+                {loadingCounts.users ? <Loader2 className="inline h-4 w-4 animate-spin" /> : 
+                 errorCounts.users ? <AlertCircle className="inline h-4 w-4 text-destructive" title="Error loading count"/> : 
+                 (userCount ?? 'N/A')}
+             </p>
           </CardContent>
         </Card>
 
@@ -194,3 +205,4 @@ export default function AdminDashboardPage() {
     </div>
   );
 }
+
