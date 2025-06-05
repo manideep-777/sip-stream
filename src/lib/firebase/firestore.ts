@@ -67,6 +67,9 @@ export interface StoreSettings {
   contactEmail: string;
   contactPhone: string;
   address: string;
+  ourLocation?: string;
+  openingHours?: string;
+  googleMapEmbed?: string;
   updatedAt?: Timestamp;
 }
 
@@ -423,9 +426,19 @@ export const getStoreSettings = async (db: Firestore): Promise<StoreSettings | n
     const settingsRef = doc(db, 'settings', STORE_SETTINGS_DOC_ID);
     const docSnap = await getDoc(settingsRef);
     if (docSnap.exists()) {
-      return docSnap.data() as StoreSettings;
+      const data = docSnap.data() as Partial<StoreSettings>; // Get as partial to handle potentially missing new fields
+      return {
+        storeName: data.storeName || '',
+        contactEmail: data.contactEmail || '',
+        contactPhone: data.contactPhone || '',
+        address: data.address || '',
+        ourLocation: data.ourLocation || '',
+        openingHours: data.openingHours || '',
+        googleMapEmbed: data.googleMapEmbed || '',
+        updatedAt: data.updatedAt,
+      };
     }
-    return null; // Or return default settings
+    return null; 
   } catch (error: any) {
     console.error('Error fetching store settings:', error);
     throw new Error(`Could not fetch store settings. Details: ${error.message}`);
@@ -450,4 +463,3 @@ export const coffeeTypes = Object.freeze(['beans', 'grounds', 'pods'] as const);
 export const roastLevels = Object.freeze(['light', 'medium', 'dark'] as const);
 export type CoffeeType = typeof coffeeTypes[number];
 export type RoastLevel = typeof roastLevels[number];
-

@@ -9,7 +9,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter }
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
-import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
+import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage, FormDescription } from '@/components/ui/form';
 import { Loader2, Save, ArrowLeft, SettingsIcon, AlertCircle } from 'lucide-react';
 import Link from 'next/link';
 import { useForm, type SubmitHandler } from 'react-hook-form';
@@ -24,15 +24,23 @@ const storeSettingsSchema = z.object({
   contactEmail: z.string().email("Invalid email address.").min(1, "Contact email is required."),
   contactPhone: z.string().min(1, "Contact phone is required.").max(20, "Phone number is too long."),
   address: z.string().min(1, "Address is required.").max(300, "Address is too long."),
+  ourLocation: z.string().min(1, "Location name is required.").max(150, "Location name is too long."),
+  openingHours: z.string().min(1, "Opening hours are required.").max(500, "Opening hours text is too long."),
+  googleMapEmbed: z.string().min(1, "Google Map embed code is required.").refine(value => value.startsWith('<iframe') && value.endsWith('</iframe>'), {
+    message: "Please provide a valid <iframe> embed code from Google Maps.",
+  }),
 });
 
 type StoreSettingsFormData = z.infer<typeof storeSettingsSchema>;
 
-const defaultSettings: StoreSettings = {
+const defaultSettings: StoreSettingsFormData = {
   storeName: 'SipStream',
   contactEmail: 'contact@sipstream.com',
   contactPhone: '(123) 456-7890',
   address: '123 Coffee Lane, Brewville, CA 90210',
+  ourLocation: 'SipStream Flagship Store',
+  openingHours: 'Monday - Friday: 8:00 AM - 6:00 PM\nSaturday: 9:00 AM - 4:00 PM\nSunday: Closed',
+  googleMapEmbed: '<iframe src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3966.5212005476036!2d106.8195973147685!3d-6.194741995514927!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x2e69f42191f6971f%3A0x918c3a6bd3e1bc62!2sPlaza%20Indonesia!5e0!3m2!1sen!2sid!4v1622800629703!5m2!1sen!2sid" width="600" height="450" style="border:0;" allowfullscreen="" loading="lazy"></iframe>',
 };
 
 export default function AdminSettingsPage() {
@@ -66,9 +74,16 @@ export default function AdminSettingsPage() {
     try {
       const settings = await getStoreSettings(db);
       if (settings) {
-        form.reset(settings);
+        form.reset({
+            storeName: settings.storeName || defaultSettings.storeName,
+            contactEmail: settings.contactEmail || defaultSettings.contactEmail,
+            contactPhone: settings.contactPhone || defaultSettings.contactPhone,
+            address: settings.address || defaultSettings.address,
+            ourLocation: settings.ourLocation || defaultSettings.ourLocation,
+            openingHours: settings.openingHours || defaultSettings.openingHours,
+            googleMapEmbed: settings.googleMapEmbed || defaultSettings.googleMapEmbed,
+        });
       } else {
-        // If no settings in DB, form will use defaultValues or you can explicitly set defaults here
         form.reset(defaultSettings); 
         toast({
             title: "Default Settings Loaded",
@@ -209,6 +224,47 @@ export default function AdminSettingsPage() {
                       <FormControl>
                         <Textarea placeholder="123 Main St, Anytown, USA" rows={3} {...field} disabled={isSaving} />
                       </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                <FormField
+                  control={form.control}
+                  name="ourLocation"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Our Location (Display Name)</FormLabel>
+                      <FormControl>
+                        <Input placeholder="e.g., SipStream Downtown Cafe" {...field} disabled={isSaving} />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                <FormField
+                  control={form.control}
+                  name="openingHours"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Opening Hours</FormLabel>
+                      <FormControl>
+                        <Textarea placeholder="Mon-Fri: 9 AM - 5 PM..." rows={4} {...field} disabled={isSaving} />
+                      </FormControl>
+                      <FormDescription>Enter each day/time on a new line for best display.</FormDescription>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                <FormField
+                  control={form.control}
+                  name="googleMapEmbed"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Google Map Embed Code</FormLabel>
+                      <FormControl>
+                        <Textarea placeholder="Paste your <iframe> code from Google Maps here..." rows={5} {...field} disabled={isSaving} />
+                      </FormControl>
+                      <FormDescription>Get this by going to Google Maps, finding your location, clicking "Share", then "Embed a map", and copying the HTML.</FormDescription>
                       <FormMessage />
                     </FormItem>
                   )}
