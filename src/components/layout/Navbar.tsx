@@ -170,14 +170,8 @@ export default function Navbar() {
 
   const isOnAdminRoute = isAdmin && pathname.startsWith('/admin');
 
-  // Group admin links for desktop to consolidate specific views vs main management areas.
-  // Example: Group product add/edit under a "Products" dropdown if menu gets too long.
-  // For now, direct links are fine as the number is manageable.
-
   const desktopAdminNavLinks = adminNavLinks.filter(link => 
-    // Example: Hide 'Add Product' from top bar if it's also accessible via 'Products' list page
-    // !['/admin/products/add'].includes(link.href) 
-    true // Keep all for now
+    ['/admin/dashboard', '/admin/products', '/admin/orders'].includes(link.href)
   );
 
 
