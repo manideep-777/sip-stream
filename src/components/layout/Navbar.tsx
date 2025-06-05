@@ -3,7 +3,7 @@
 
 import Link from 'next/link';
 import { useState, useEffect } from 'react';
-import { Menu, X, ShoppingCart, LogOut, UserCircle, Loader2, User, ListOrdered, ShieldCheck, LayoutDashboard, PlusCircle, Package, BarChart3 } from 'lucide-react';
+import { Menu, X, ShoppingCart, LogOut, UserCircle, Loader2, User, ListOrdered, ShieldCheck, LayoutDashboard, PlusCircle, Package, BarChart3, Settings } from 'lucide-react';
 import Logo from './Logo';
 import { Button } from '@/components/ui/button';
 import { Sheet, SheetContent, SheetTrigger, SheetTitle } from '@/components/ui/sheet';
@@ -31,11 +31,11 @@ const mainNavLinks = [
 
 const adminNavLinks = [
   { href: '/admin/dashboard', label: 'Dashboard', icon: LayoutDashboard },
-  { href: '/admin/products', label: 'View Products', icon: Package },
-  { href: '/admin/products/add', label: 'Add Product', icon: PlusCircle },
+  { href: '/admin/products', label: 'Products', icon: Package },
   { href: '/admin/orders', label: 'Orders', icon: ListOrdered },
   { href: '/admin/users', label: 'Users', icon: User },
   { href: '/admin/analytics', label: 'Analytics', icon: BarChart3 },
+  { href: '/admin/settings', label: 'Settings', icon: Settings },
 ];
 
 export default function Navbar() {
@@ -143,7 +143,6 @@ export default function Navbar() {
           {isAdmin && (
             <>
               <NavLinkItem href="/admin/dashboard" label="Admin Dashboard" icon={ShieldCheck} isMobile={true}/>
-              {/* Add other admin links here for mobile if needed, like quick access to analytics directly */}
             </>
           )}
           <NavLinkItem href="/profile" label="Profile" icon={User} isMobile={true}/>
@@ -171,6 +170,17 @@ export default function Navbar() {
 
   const isOnAdminRoute = isAdmin && pathname.startsWith('/admin');
 
+  // Group admin links for desktop to consolidate specific views vs main management areas.
+  // Example: Group product add/edit under a "Products" dropdown if menu gets too long.
+  // For now, direct links are fine as the number is manageable.
+
+  const desktopAdminNavLinks = adminNavLinks.filter(link => 
+    // Example: Hide 'Add Product' from top bar if it's also accessible via 'Products' list page
+    // !['/admin/products/add'].includes(link.href) 
+    true // Keep all for now
+  );
+
+
   return (
     <nav className="sticky top-0 z-50 bg-background/80 backdrop-blur-md shadow-sm">
       <div className="container mx-auto px-4">
@@ -178,7 +188,7 @@ export default function Navbar() {
           <Logo />
           <div className="hidden md:flex items-center space-x-1">
             {isOnAdminRoute 
-              ? adminNavLinks.map((link) => (
+              ? desktopAdminNavLinks.map((link) => (
                   <NavLinkItem key={link.href} href={link.href} label={link.label} icon={link.icon} />
                 ))
               : mainNavLinks.map((link) => (
@@ -229,7 +239,7 @@ export default function Navbar() {
                 </div>
                 <div className="flex flex-col space-y-1">
                   {isOnAdminRoute
-                    ? adminNavLinks.map((link) => (
+                    ? adminNavLinks.map((link) => ( // Use full adminNavLinks for mobile
                         <NavLinkItem key={link.href} href={link.href} label={link.label} icon={link.icon} isMobile={true}/>
                       ))
                     : mainNavLinks.map((link) => (
@@ -247,4 +257,3 @@ export default function Navbar() {
     </nav>
   );
 }
-

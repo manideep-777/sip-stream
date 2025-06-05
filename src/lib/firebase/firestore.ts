@@ -35,6 +35,7 @@ export interface UserProfile {
   address?: string;
   isAdmin?: boolean;
   createdAt?: Timestamp; // Added for potential user listing sorting
+  updatedAt?: Timestamp;
 }
 
 export type UserProfileWithId = UserProfile & { id: string };
@@ -59,6 +60,14 @@ export interface ProductWithId extends ProductDataForFirestore {
   popularity: number;
   createdAt: Timestamp;
   updatedAt?: Timestamp; // Optional: if you track updates
+}
+
+export interface StoreSettings {
+  storeName: string;
+  contactEmail: string;
+  contactPhone: string;
+  address: string;
+  updatedAt?: Timestamp;
 }
 
 
@@ -222,8 +231,6 @@ export const markOrderAsCompleted = async (db: Firestore, orderId: string): Prom
 export const saveUserProfile = async (db: Firestore, userId: string, profileData: Partial<UserProfile>): Promise<void> => {
   try {
     const userProfileRef = doc(db, 'users', userId);
-    // Ensure createdAt is only set on initial creation, not overwritten.
-    // Firestore's setDoc with merge:true will create if not exists, or update.
     const dataToSave: Partial<UserProfile> & { email?: string; updatedAt?: FieldValue; createdAt?: FieldValue } = {
        ...profileData,
        updatedAt: serverTimestamp()
@@ -236,10 +243,9 @@ export const saveUserProfile = async (db: Firestore, userId: string, profileData
     if (!docSnap.exists()) {
         dataToSave.createdAt = serverTimestamp();
         if (typeof dataToSave.isAdmin === 'undefined') {
-            dataToSave.isAdmin = false; // Default isAdmin to false on new user profile creation
+            dataToSave.isAdmin = false; 
         }
     }
-
 
     await setDoc(userProfileRef, dataToSave, { merge: true });
   } catch (error: any) {
@@ -257,14 +263,9 @@ export const getUserProfile = async (db: Firestore, userId: string): Promise<Use
       const data = docSnap.data() as UserProfile;
       return {
         ...data,
-        isAdmin: data.isAdmin ?? false // Default isAdmin to false if not present
+        isAdmin: data.isAdmin ?? false 
       };
     }
-    // If profile doesn't exist, create a default one
-    const defaultProfile: UserProfile = { isAdmin: false, createdAt: Timestamp.now() };
-    // We might not want to save it here automatically, but ensure the calling code gets a non-null profile
-    // or handle it by returning null and letting the caller create it.
-    // For now, returning null if not exists. saveUserProfile will handle creation.
     return null;
   } catch (error: any) {
     console.error(`Error fetching user profile for ${userId} from Firestore: `, error);
@@ -276,7 +277,7 @@ export const getUserProfile = async (db: Firestore, userId: string): Promise<Use
 export const getAllUsersAdmin = async (db: Firestore): Promise<UserProfileWithId[]> => {
   try {
     const usersRef = collection(db, 'users');
-    const q = query(usersRef, orderBy('email', 'asc')); // Order by email or createdAt
+    const q = query(usersRef, orderBy('email', 'asc')); 
     const querySnapshot = await getDocs(q);
     const users: UserProfileWithId[] = [];
     querySnapshot.forEach((docSnap) => {
@@ -286,7 +287,7 @@ export const getAllUsersAdmin = async (db: Firestore): Promise<UserProfileWithId
         email: data.email,
         phoneNumber: data.phoneNumber,
         address: data.address,
-        isAdmin: data.isAdmin ?? false, // Default to false if not present
+        isAdmin: data.isAdmin ?? false, 
         createdAt: data.createdAt,
       });
     });
@@ -332,7 +333,6 @@ export const addProduct = async (db: Firestore, productData: ProductDataForFires
 export const getAllProducts = async (db: Firestore): Promise<ProductWithId[]> => {
   try {
     const productsRef = collection(db, 'products');
-    // Order by createdAt in descending order to get newest products first
     const q = query(productsRef, orderBy('createdAt', 'desc'));
     const querySnapshot = await getDocs(q);
     const products: ProductWithId[] = [];
@@ -348,8 +348,8 @@ export const getAllProducts = async (db: Firestore): Promise<ProductWithId[]> =>
         roastLevel: data.roastLevel,
         description: data.description,
         popularity: data.popularity || 0,
-        createdAt: data.createdAt as Timestamp, // Cast to Timestamp
-        updatedAt: data.updatedAt as Timestamp, // Cast to Timestamp
+        createdAt: data.createdAt as Timestamp, 
+        updatedAt: data.updatedAt as Timestamp, 
       });
     });
     return products;
@@ -412,6 +412,36 @@ export const deleteProduct = async (db: Firestore, productId: string): Promise<v
   } catch (error: any) {
     console.error('Error deleting product from Firestore: ', error);
     throw new Error(`Could not delete product ${productId}. Details: ${error.message}`);
+  }
+};
+
+// Store Settings
+const STORE_SETTINGS_DOC_ID = 'storeConfiguration';
+
+export const getStoreSettings = async (db: Firestore): Promise<StoreSettings | null> => {
+  try {
+    const settingsRef = doc(db, 'settings', STORE_SETTINGS_DOC_ID);
+    const docSnap = await getDoc(settingsRef);
+    if (docSnap.exists()) {
+      return docSnap.data() as StoreSettings;
+    }
+    return null; // Or return default settings
+  } catch (error: any) {
+    console.error('Error fetching store settings:', error);
+    throw new Error(`Could not fetch store settings. Details: ${error.message}`);
+  }
+};
+
+export const saveStoreSettings = async (db: Firestore, settings: StoreSettings): Promise<void> => {
+  try {
+    const settingsRef = doc(db, 'settings', STORE_SETTINGS_DOC_ID);
+    await setDoc(settingsRef, {
+      ...settings,
+      updatedAt: serverTimestamp() as FieldValue,
+    }, { merge: true });
+  } catch (error: any) {
+    console.error('Error saving store settings:', error);
+    throw new Error(`Could not save store settings. Details: ${error.message}`);
   }
 };
 

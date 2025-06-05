@@ -193,20 +193,23 @@ export default function AdminDashboardPage() {
           </CardContent>
         </Card>
         
-        {/* Store Settings Card (Placeholder) */}
-        <Card className="shadow-md hover:shadow-lg transition-shadow opacity-50 cursor-not-allowed">
+        {/* Store Settings Card */}
+        <Card className="shadow-md hover:shadow-lg transition-shadow">
           <CardHeader>
             <CardTitle className="flex items-center text-primary">
               <Settings className="mr-3 h-6 w-6 text-accent" /> Store Settings
             </CardTitle>
-            <CardDescription>Configure store settings. (Coming Soon)</CardDescription>
+            <CardDescription>Configure general store information.</CardDescription>
           </CardHeader>
           <CardContent>
-             <p className="text-muted-foreground text-sm">Feature under development.</p>
+             <Button asChild variant="outline" className="w-full">
+              <Link href="/admin/settings">
+                <Eye className="mr-2 h-4 w-4" /> Configure Settings
+              </Link>
+            </Button>
           </CardContent>
         </Card>
       </div>
     </div>
   );
 }
-
