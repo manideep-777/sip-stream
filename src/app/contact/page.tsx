@@ -24,12 +24,14 @@ const contactFormSchema = z.object({
 
 type ContactFormData = z.infer<typeof contactFormSchema>;
 
-// Default values, to be overridden by Firestore if available
-const defaultContactInfo = {
-  ourLocation: 'SipStream Headquarters',
-  address: '123 Coffee Bean Street, Brewville, CA 90210',
-  email: 'hello@sipstream.com',
-  phone: '(123) 456-7890',
+// Default values, aligned more closely with admin settings defaults
+// These are used if Firestore data is unavailable or a field is empty.
+const defaultContactInfo: StoreSettings = {
+  storeName: 'SipStream', // Not directly displayed on contact page, but part of StoreSettings
+  contactEmail: 'contact@sipstream.com',
+  contactPhone: '(123) 456-7890',
+  address: '123 Coffee Lane, Brewville, CA 90210',
+  ourLocation: 'SipStream Flagship Store',
   openingHours: 'Monday - Friday: 8:00 AM - 6:00 PM\nSaturday: 9:00 AM - 4:00 PM\nSunday: Closed',
   googleMapEmbed: '<p class="text-center text-muted-foreground p-4">Map data not available. Please configure in admin settings.</p>',
 };
@@ -56,19 +58,21 @@ export default function ContactPage() {
       try {
         const settings = await getStoreSettings(db);
         if (settings) {
+          // `getStoreSettings` returns fields as '' if not in DB but doc exists.
+          // The rendering logic `settings.field || defaultContactInfo.field` handles this.
           setStoreSettings(settings);
         } else {
-          setStoreSettings(defaultContactInfo as StoreSettings); // Use defaults if nothing in DB
+          setStoreSettings(defaultContactInfo); // Use full defaults if no doc in DB
            toast({
-            title: "Using Default Info",
-            description: "Store contact information is using default values. Please configure in admin settings.",
+            title: "Using Default Contact Info",
+            description: "Store contact information is using default values. Please configure in admin settings if needed.",
             variant: "default"
           });
         }
       } catch (err: any) {
         console.error("Error fetching store settings for contact page:", err);
         setSettingsError(err.message || "Failed to load store contact information.");
-        setStoreSettings(defaultContactInfo as StoreSettings); // Fallback to defaults on error
+        setStoreSettings(defaultContactInfo); // Fallback to defaults on error
         toast({
           title: 'Error Loading Contact Info',
           description: err.message || 'Displaying default information.',
@@ -91,9 +95,17 @@ export default function ContactPage() {
     form.reset();
   };
 
-  const displayOpeningHours = storeSettings?.openingHours?.split('\n').map((line, index) => (
+  const displayOpeningHours = (storeSettings?.openingHours || defaultContactInfo.openingHours)?.split('\n').map((line, index) => (
     <p key={index} className="text-muted-foreground">{line}</p>
   ));
+  
+  const currentStoreName = storeSettings?.storeName || defaultContactInfo.storeName;
+  const currentContactEmail = storeSettings?.contactEmail || defaultContactInfo.contactEmail;
+  const currentContactPhone = storeSettings?.contactPhone || defaultContactInfo.contactPhone;
+  const currentAddress = storeSettings?.address || defaultContactInfo.address;
+  const currentOurLocation = storeSettings?.ourLocation || defaultContactInfo.ourLocation;
+  const currentGoogleMapEmbed = storeSettings?.googleMapEmbed || defaultContactInfo.googleMapEmbed;
+
 
   return (
     <div>
@@ -173,21 +185,21 @@ export default function ContactPage() {
                     <AlertCircle className="h-5 w-5 mr-2"/> {settingsError}
                  </div>
               )}
-              {!isLoadingSettings && storeSettings && (
+              {!isLoadingSettings && (
                 <>
                   <div className="flex items-start">
                     <MapPin className="h-6 w-6 text-accent mr-3 mt-1 shrink-0" />
                     <div>
-                      <h3 className="font-semibold">{storeSettings.ourLocation || defaultContactInfo.ourLocation}</h3>
-                      <p className="text-muted-foreground whitespace-pre-line">{storeSettings.address || defaultContactInfo.address}</p>
+                      <h3 className="font-semibold">{currentOurLocation}</h3>
+                      <p className="text-muted-foreground whitespace-pre-line">{currentAddress}</p>
                     </div>
                   </div>
                   <div className="flex items-start">
                     <Mail className="h-6 w-6 text-accent mr-3 mt-1 shrink-0" />
                     <div>
                       <h3 className="font-semibold">Email Us</h3>
-                      <a href={`mailto:${storeSettings.contactEmail || defaultContactInfo.email}`} className="text-muted-foreground hover:text-primary">
-                        {storeSettings.contactEmail || defaultContactInfo.email}
+                      <a href={`mailto:${currentContactEmail}`} className="text-muted-foreground hover:text-primary">
+                        {currentContactEmail}
                       </a>
                     </div>
                   </div>
@@ -195,8 +207,8 @@ export default function ContactPage() {
                     <Phone className="h-6 w-6 text-accent mr-3 mt-1 shrink-0" />
                     <div>
                       <h3 className="font-semibold">Call Us</h3>
-                      <a href={`tel:${storeSettings.contactPhone || defaultContactInfo.phone}`} className="text-muted-foreground hover:text-primary">
-                        {storeSettings.contactPhone || defaultContactInfo.phone}
+                      <a href={`tel:${currentContactPhone}`} className="text-muted-foreground hover:text-primary">
+                        {currentContactPhone}
                       </a>
                     </div>
                   </div>
@@ -222,13 +234,13 @@ export default function ContactPage() {
                   <Loader2 className="h-8 w-8 animate-spin text-primary" />
                 </div>
               )}
-              {!isLoadingSettings && storeSettings?.googleMapEmbed && (
+              {!isLoadingSettings && currentGoogleMapEmbed && (
                 <div 
                   className="aspect-video bg-muted rounded-md overflow-hidden [&_iframe]:w-full [&_iframe]:h-full"
-                  dangerouslySetInnerHTML={{ __html: storeSettings.googleMapEmbed }}
+                  dangerouslySetInnerHTML={{ __html: currentGoogleMapEmbed }}
                 />
               )}
-               {!isLoadingSettings && !storeSettings?.googleMapEmbed && (
+               {!isLoadingSettings && !currentGoogleMapEmbed && ( // Should be covered by defaultGoogleMapEmbed if it's a <p> tag
                  <div className="aspect-video bg-muted rounded-md flex items-center justify-center p-4 text-center">
                     <MapPin className="h-8 w-8 mx-auto mb-2 text-accent" />
                     <p className="text-muted-foreground">
