@@ -3,7 +3,7 @@
 
 import Link from 'next/link';
 import { useState, useEffect } from 'react';
-import { Menu, X, ShoppingCart, LogOut, UserCircle, Loader2, User, ListOrdered, ShieldCheck, LayoutDashboard, PlusCircle, Package } from 'lucide-react';
+import { Menu, X, ShoppingCart, LogOut, UserCircle, Loader2, User, ListOrdered, ShieldCheck, LayoutDashboard, PlusCircle, Package, BarChart3 } from 'lucide-react';
 import Logo from './Logo';
 import { Button } from '@/components/ui/button';
 import { Sheet, SheetContent, SheetTrigger, SheetTitle } from '@/components/ui/sheet';
@@ -35,6 +35,7 @@ const adminNavLinks = [
   { href: '/admin/products/add', label: 'Add Product', icon: PlusCircle },
   { href: '/admin/orders', label: 'Orders', icon: ListOrdered },
   { href: '/admin/users', label: 'Users', icon: User },
+  { href: '/admin/analytics', label: 'Analytics', icon: BarChart3 },
 ];
 
 export default function Navbar() {
@@ -139,7 +140,12 @@ export default function Navbar() {
           <div className="px-3 py-2 text-sm font-medium text-muted-foreground border-b mb-2">
             {currentUser.email}
           </div>
-          {isAdmin && <NavLinkItem href="/admin/dashboard" label="Admin Dashboard" icon={ShieldCheck} isMobile={true}/>}
+          {isAdmin && (
+            <>
+              <NavLinkItem href="/admin/dashboard" label="Admin Dashboard" icon={ShieldCheck} isMobile={true}/>
+              {/* Add other admin links here for mobile if needed, like quick access to analytics directly */}
+            </>
+          )}
           <NavLinkItem href="/profile" label="Profile" icon={User} isMobile={true}/>
           <NavLinkItem href="/orders" label="My Orders" icon={ListOrdered} isMobile={true}/>
           <button
@@ -241,3 +247,4 @@ export default function Navbar() {
     </nav>
   );
 }
+

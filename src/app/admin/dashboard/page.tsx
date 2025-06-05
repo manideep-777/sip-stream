@@ -176,16 +176,20 @@ export default function AdminDashboardPage() {
           </CardContent>
         </Card>
 
-        {/* Sales Analytics Card (Placeholder) */}
-        <Card className="shadow-md hover:shadow-lg transition-shadow opacity-50 cursor-not-allowed">
+        {/* Sales Analytics Card */}
+        <Card className="shadow-md hover:shadow-lg transition-shadow">
           <CardHeader>
             <CardTitle className="flex items-center text-primary">
               <BarChart3 className="mr-3 h-6 w-6 text-accent" /> Sales Analytics
             </CardTitle>
-            <CardDescription>View detailed sales reports. (Coming Soon)</CardDescription>
+            <CardDescription>View detailed sales reports and key metrics.</CardDescription>
           </CardHeader>
           <CardContent>
-            <p className="text-muted-foreground text-sm">Feature under development.</p>
+             <Button asChild variant="outline" className="w-full">
+              <Link href="/admin/analytics">
+                <Eye className="mr-2 h-4 w-4" /> View Analytics
+              </Link>
+            </Button>
           </CardContent>
         </Card>
         
