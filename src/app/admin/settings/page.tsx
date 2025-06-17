@@ -137,16 +137,16 @@ export default function AdminSettingsPage() {
 
   return (
     <div className="max-w-2xl mx-auto">
-      <div className="mb-6 flex flex-col sm:flex-row justify-between items-center gap-4">
+      <div className="mb-6">
         <Button variant="outline" asChild>
           <Link href="/admin/dashboard">
             <ArrowLeft className="mr-2 h-4 w-4" />
             Back to Dashboard
           </Link>
         </Button>
-        <SectionTitle className="mb-0 text-center sm:text-left">Store Settings</SectionTitle>
-        <div className="w-auto sm:w-[170px]"></div> 
       </div>
+      
+      <SectionTitle className="text-center sm:text-left mb-6">Store Settings</SectionTitle>
 
       <Card className="shadow-lg">
         <CardHeader>
