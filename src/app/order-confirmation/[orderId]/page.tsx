@@ -22,10 +22,8 @@ import { Badge } from '@/components/ui/badge';
 type FetchedOrder = StoredOrderData & { id: string };
 
 export default function OrderConfirmationPage() {
-  const routeParams = useParams();
-  // Ensure plainParams is a plain object
-  const plainParams = { ...routeParams };
-  const orderId = plainParams.orderId as string;
+  const params = useParams<{ orderId: string }>();
+  const orderId = params.orderId;
   const router = useRouter();
   const { clearCart, addItemToCart } = useCart();
   const { toast } = useToast();

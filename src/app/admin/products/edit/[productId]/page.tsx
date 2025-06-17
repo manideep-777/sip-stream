@@ -18,10 +18,8 @@ import Link from 'next/link';
 export default function EditProductPage() {
   const { currentUser, isAdmin, loading: authLoading } = useAuth();
   const router = useRouter();
-  const routeParams = useParams();
-  // Ensure plainParams is a plain object
-  const plainParams = { ...routeParams };
-  const productId = plainParams.productId as string;
+  const params = useParams<{ productId: string }>();
+  const productId = params.productId;
   const { toast } = useToast();
 
   const [product, setProduct] = useState<ProductWithId | null>(null);
@@ -162,3 +160,4 @@ export default function EditProductPage() {
     </div>
   );
 }
+
