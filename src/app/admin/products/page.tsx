@@ -136,20 +136,21 @@ export default function ManageProductsPage() {
 
   return (
     <div className="max-w-5xl mx-auto">
-      <div className="mb-6 flex flex-col sm:flex-row justify-between items-center gap-4">
+      <div className="mb-4 flex flex-col sm:flex-row justify-between items-center gap-4">
          <Button variant="outline" asChild>
           <Link href="/admin/dashboard">
             <ArrowLeft className="mr-2 h-4 w-4" />
             Back to Dashboard
           </Link>
         </Button>
-        <SectionTitle className="mb-0 text-center sm:text-left">Manage Coffee Products</SectionTitle>
         <Button asChild className="bg-primary text-primary-foreground hover:bg-primary/90">
           <Link href="/admin/products/add">
             <PlusCircle className="mr-2 h-4 w-4" /> Add New Product
           </Link>
         </Button>
       </div>
+      
+      <SectionTitle className="text-center sm:text-left">Manage Coffee Products</SectionTitle>
 
       {isLoading && !error && (
         <div className="flex items-center justify-center py-10">
